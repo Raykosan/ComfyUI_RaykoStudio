@@ -26,17 +26,19 @@ app.registerExtension({
                 { value: "_ ",  label: "underscore + space" },
                 { value: "> ",  label: "greater + space" },
             ];
+            const KNOWN_DELIMS = DELIMITERS.map(d => d.value);
+            const DEFAULT_DELIM = ". ";
 
             node.setSize([MIN_WIDTH, MIN_HEIGHT]);
 
-            const triggerWidget = node.widgets?.find(w => w.name === "trigger_word");
+            const triggerWidget   = node.widgets?.find(w => w.name === "trigger_word");
             const delimiterWidget = node.widgets?.find(w => w.name === "delimiter");
 
             if (node.widgets) {
                 node.widgets.forEach(w => {
                     if (w.name === "trigger_word" || w.name === "delimiter") {
+                        w.serialize = false;
                         w.hidden = true;
-                        w.type = "hidden";
                         w.computeSize = () => [0, 0];
                         w.computedHeight = 0;
                         w.draw = function () {};
@@ -80,15 +82,13 @@ app.registerExtension({
             `;
 
             customTextArea.addEventListener("input", () => {
-                if (triggerWidget) {
-                    triggerWidget.value = customTextArea.value;
-                }
+                if (triggerWidget) triggerWidget.value = customTextArea.value;
                 node.graph?.setDirtyCanvas(true, true);
             });
 
             mainContainer.appendChild(customTextArea);
 
-            const currentDelim = delimiterWidget ? delimiterWidget.value : ". ";
+            let currentDelim = delimiterWidget ? delimiterWidget.value : DEFAULT_DELIM;
             const btnDelimiter = document.createElement("button");
             btnDelimiter.textContent = `DELIMITER (${currentDelim})`;
             btnDelimiter.title = "Choose delimiter";
@@ -108,12 +108,8 @@ app.registerExtension({
                 flex-shrink: 0;
             `;
 
-            btnDelimiter.onmouseover = () => {
-                btnDelimiter.style.backgroundColor = "#3a3a3a";
-            };
-            btnDelimiter.onmouseout = () => {
-                btnDelimiter.style.backgroundColor = "#2a2a2a";
-            };
+            btnDelimiter.onmouseover = () => { btnDelimiter.style.backgroundColor = "#3a3a3a"; };
+            btnDelimiter.onmouseout  = () => { btnDelimiter.style.backgroundColor = "#2a2a2a"; };
 
             const delimDropdown = document.createElement("div");
             delimDropdown.style.cssText = `
@@ -133,14 +129,10 @@ app.registerExtension({
             `;
             document.body.appendChild(delimDropdown);
 
-            const closeDropdown = () => {
-                delimDropdown.style.display = "none";
-            };
+            const closeDropdown = () => { delimDropdown.style.display = "none"; };
 
             const buildDropdown = () => {
                 delimDropdown.innerHTML = "";
-                const activeValue = delimiterWidget ? delimiterWidget.value : ". ";
-
                 DELIMITERS.forEach((item, index) => {
                     const row = document.createElement("div");
                     row.style.cssText = `
@@ -157,14 +149,14 @@ app.registerExtension({
                     leftPart.innerHTML = `<span style="color:#64B5F6;font-family:monospace;font-weight:bold;">"${item.value}"</span><span style="color:#888;margin-left:6px;font-size:11px;">- ${item.label}</span>`;
                     leftPart.style.cssText = `
                         flex: 1;
-                        color: ${item.value === activeValue ? "#64B5F6" : "#ccc"};
+                        color: ${item.value === currentDelim ? "#64B5F6" : "#ccc"};
                         font-size: 12px;
                         font-family: monospace;
-                        font-weight: ${item.value === activeValue ? "bold" : "normal"};
+                        font-weight: ${item.value === currentDelim ? "bold" : "normal"};
                     `;
 
                     const check = document.createElement("span");
-                    check.textContent = item.value === activeValue ? "✔" : "";
+                    check.textContent = item.value === currentDelim ? "✔" : "";
                     check.style.cssText = "color:#64B5F6;font-size:12px;margin-left:8px;";
 
                     row.onmouseenter = () => { row.style.background = "#3a3a3a"; };
@@ -172,10 +164,9 @@ app.registerExtension({
 
                     row.onclick = (e) => {
                         e.stopPropagation();
-                        if (delimiterWidget) {
-                            delimiterWidget.value = item.value;
-                        }
-                        btnDelimiter.textContent = `DELIMITER (${item.value})`;
+                        currentDelim = item.value;
+                        if (delimiterWidget) delimiterWidget.value = currentDelim;
+                        btnDelimiter.textContent = `DELIMITER (${currentDelim})`;
                         node.setDirtyCanvas(true, true);
                         closeDropdown();
                     };
@@ -197,24 +188,36 @@ app.registerExtension({
 
             btnDelimiter.onclick = (e) => {
                 e.stopPropagation();
-                if (delimDropdown.style.display === "flex") {
-                    closeDropdown();
-                } else {
-                    openDropdown();
-                }
+                if (delimDropdown.style.display === "flex") closeDropdown();
+                else openDropdown();
             };
 
             const outsideClickHandler = (e) => {
-                if (!delimDropdown.contains(e.target) && e.target !== btnDelimiter) {
-                    closeDropdown();
-                }
+                if (!delimDropdown.contains(e.target) && e.target !== btnDelimiter) closeDropdown();
             };
             document.addEventListener("click", outsideClickHandler);
 
             mainContainer.appendChild(btnDelimiter);
 
-            const domWidget = node.addDOMWidget("custom_widgets", "customtext", mainContainer);
+            const domWidget = node.addDOMWidget("custom_widgets", "customtext", mainContainer, {
+                serialize: true,
+                getValue() {
+                    return {
+                        text: customTextArea.value ?? "",
+                        delimiter: currentDelim,
+                    };
+                },
+                setValue(v) {
+                    if (!v || typeof v !== "object") return;
+                    customTextArea.value = v.text ?? "";
+                    currentDelim = KNOWN_DELIMS.includes(v.delimiter) ? v.delimiter : DEFAULT_DELIM;
+                    btnDelimiter.textContent = `DELIMITER (${currentDelim})`;
+                    if (triggerWidget)   triggerWidget.value   = customTextArea.value;
+                    if (delimiterWidget) delimiterWidget.value = currentDelim;
+                },
+            });
 
+            const origResize = node.onResize;
             node.onResize = function (size) {
                 if (size[0] < MIN_WIDTH) size[0] = MIN_WIDTH;
                 if (size[1] < MIN_HEIGHT) size[1] = MIN_HEIGHT;
@@ -222,32 +225,58 @@ app.registerExtension({
                 const titleBarHeight = 30;
                 const inputSlotHeight = 10;
                 const textareaPadding = 8;
-
                 const fixedHeight = titleBarHeight + inputSlotHeight + GAP + BTN_HEIGHT + BOTTOM_PAD + textareaPadding;
                 const textareaHeight = Math.max(30, size[1] - fixedHeight);
                 customTextArea.style.height = textareaHeight + 'px';
 
-                const widgetY = size[1] - BTN_HEIGHT - BOTTOM_PAD;
-                domWidget.y = widgetY;
+                domWidget.y = size[1] - BTN_HEIGHT - BOTTOM_PAD;
 
                 node.setDirtyCanvas(true, true);
+                return origResize ? origResize.apply(this, arguments) : undefined;
+            };
+
+            const origOnConfigure = node.onConfigure;
+            node.onConfigure = function (info) {
+                const res = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
+
+                let saved = null;
+
+                if (Array.isArray(info?.widgets_values)) {
+                    saved = info.widgets_values.find(v => v && typeof v === "object" && "text" in v && "delimiter" in v);
+                } else if (info?.widgets_values && typeof info.widgets_values === "object") {
+                    const o = info.widgets_values;
+                    if ("text" in o && "delimiter" in o) saved = o;
+                }
+
+                if (saved) {
+                    customTextArea.value = saved.text ?? "";
+                    currentDelim = KNOWN_DELIMS.includes(saved.delimiter) ? saved.delimiter : DEFAULT_DELIM;
+                    btnDelimiter.textContent = `DELIMITER (${currentDelim})`;
+                } else {
+                    if (triggerWidget)   customTextArea.value = triggerWidget.value ?? "";
+                    if (delimiterWidget && KNOWN_DELIMS.includes(delimiterWidget.value)) {
+                        currentDelim = delimiterWidget.value;
+                    }
+                    btnDelimiter.textContent = `DELIMITER (${currentDelim})`;
+                }
+
+                if (triggerWidget)   triggerWidget.value   = customTextArea.value;
+                if (delimiterWidget) delimiterWidget.value = currentDelim;
+
+                requestAnimationFrame(() => node.onResize([...node.size]));
+                return res;
             };
 
             const origOnRemoved = node.onRemoved;
             node.onRemoved = function () {
                 document.removeEventListener("click", outsideClickHandler);
-                if (delimDropdown.parentNode) {
-                    delimDropdown.parentNode.removeChild(delimDropdown);
-                }
+                if (delimDropdown.parentNode) delimDropdown.parentNode.removeChild(delimDropdown);
                 if (origOnRemoved) origOnRemoved.apply(this, arguments);
             };
 
-            requestAnimationFrame(() => {
-                node.onResize([...node.size]);
-            });
+            requestAnimationFrame(() => node.onResize([...node.size]));
 
             return result;
         };
     },
-    setup() {}
 });

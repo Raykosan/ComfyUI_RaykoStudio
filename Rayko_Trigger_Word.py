@@ -20,7 +20,7 @@ class RS_TriggerWord:
             "required": {
                 "prompt": ("STRING", {"forceInput": True}),
                 "trigger_word": ("STRING", {"default": "", "multiline": True}),
-                "delimiter": ([". ", ", ", ": ", "; ", "- ", "_ ", "> "], {"default": ". "}),
+                "delimiter": ([". ", ", ", ": ", "; ", " - ", "_", "> "], {"default": ", "}),
             }
         }
 

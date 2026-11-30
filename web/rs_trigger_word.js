@@ -22,12 +22,12 @@ app.registerExtension({
                 { value: ", ",  label: "comma + space" },
                 { value: ": ",  label: "colon + space" },
                 { value: "; ",  label: "semicolon + space" },
-                { value: "- ",  label: "dash + space" },
-                { value: "_ ",  label: "underscore + space" },
+                { value: " - ",  label: "space + dash + space" },
+                { value: "_",  label: "underscore" },
                 { value: "> ",  label: "greater + space" },
             ];
             const KNOWN_DELIMS = DELIMITERS.map(d => d.value);
-            const DEFAULT_DELIM = ". ";
+            const DEFAULT_DELIM = ", ";
 
             node.setSize([MIN_WIDTH, MIN_HEIGHT]);
 

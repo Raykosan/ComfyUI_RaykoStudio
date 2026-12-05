@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
 
 app.registerExtension({
     name: "RaykoSaveImage",
@@ -7,9 +8,34 @@ app.registerExtension({
             console.log("🦊 [RS_SaveImage] JS loaded!");
             
             const onNodeCreated = nodeType.prototype.onNodeCreated;
+            const origProtoOnConfigure = nodeType.prototype.onConfigure;
+            const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+            // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+            nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+                const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
+                cleanRSInputs(this, nodeData, true);
+                return r;
+            };
+
+            // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+            nodeType.prototype.onConfigure = function(info) {
+                const r = origProtoOnConfigure ? origProtoOnConfigure.apply(this, arguments) : undefined;
+                cleanRSInputs(this, nodeData);
+                setTimeout(() => cleanRSInputs(this, nodeData), 0);
+                setTimeout(() => cleanRSInputs(this, nodeData), 100);
+                return r;
+            };
+
             nodeType.prototype.onNodeCreated = function() {
                 const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
                 
+                // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+                cleanRSInputs(this, nodeData);
+                setTimeout(() => cleanRSInputs(this, nodeData), 0);
+                setTimeout(() => cleanRSInputs(this, nodeData), 100);
+                // ---------------------------------
+
                 this.allow_preview = false;
                 this._outputNode = false;
                 

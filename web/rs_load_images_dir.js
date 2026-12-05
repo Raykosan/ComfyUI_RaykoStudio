@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
 
 app.registerExtension({
     name: "RaykoStudio.LoadImagesFromDir",
@@ -6,10 +7,24 @@ app.registerExtension({
         if (nodeData.name !== "RSLoadImagesFromDir") return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
+        const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
+        };
         
         nodeType.prototype.onNodeCreated = function() {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
             const node = this;
+            
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            cleanRSInputs(node, nodeData);
+            setTimeout(() => cleanRSInputs(node, nodeData), 0);
+            setTimeout(() => cleanRSInputs(node, nodeData), 100);
+            // ---------------------------------
             
             node.data = {
                 folder_path: "",
@@ -102,6 +117,13 @@ app.registerExtension({
             const onConfigure = node.onConfigure;
             node.onConfigure = function(o) {
                 if (onConfigure) onConfigure.apply(this, arguments);
+                
+                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+                cleanRSInputs(node, nodeData);
+                setTimeout(() => cleanRSInputs(node, nodeData), 0);
+                setTimeout(() => cleanRSInputs(node, nodeData), 100);
+                // ------------------------------------
+                
                 if (wNodeData && wNodeData.value) {
                     try {
                         const restoredData = JSON.parse(wNodeData.value);
@@ -322,7 +344,7 @@ app.registerExtension({
             node.onDrawForeground = function(ctx) {
                 if (this.flags.collapsed) return;
                 
-                ctx.save(); // ← ДОБАВЛЕНО
+                ctx.save();
                 
                 try {
                     const [w, h] = this.size;
@@ -429,7 +451,7 @@ app.registerExtension({
                         this.uiElements.push({ type: "val_custom", x: custX, y: currentY, w: custValW, h: rowHeight });
                     }
                 } finally {
-                    ctx.restore(); // ← ДОБАВЛЕНО
+                    ctx.restore();
                 }
             };
 

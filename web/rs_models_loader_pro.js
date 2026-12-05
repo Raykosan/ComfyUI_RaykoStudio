@@ -1,6 +1,60 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
+// --- Универсальный фикс фантомных слотов ---
+function cleanRSInputs(node, nodeData, silent = false) {
+    if (!node.inputs) return;
+    const required = nodeData?.input?.required || {};
+    const optional = nodeData?.input?.optional || {};
+    const allDefs = { ...required, ...optional };
+
+    const newInputs = [];
+
+    for (const [name, def] of Object.entries(allDefs)) {
+        if (!def) continue;
+        let type;
+        if (Array.isArray(def)) {
+            type = def[0];
+        } else if (def.type) {
+            type = def.type;
+        } else {
+            continue;
+        }
+
+        const isWidgetType = Array.isArray(type) || ["INT", "FLOAT", "STRING", "BOOLEAN"].includes(type);
+        const existing = node.inputs.find(i => i.name === name);
+
+        if (isWidgetType) {
+            if (existing && existing.link != null) {
+                newInputs.push(existing);
+            }
+        } else {
+            if (existing) {
+                newInputs.push(existing);
+            } else {
+                newInputs.push({ name, type, link: null });
+            }
+        }
+    }
+
+    let changed = newInputs.length !== node.inputs.length;
+    if (!changed) {
+        for (let i = 0; i < newInputs.length; i++) {
+            if (newInputs[i].name !== node.inputs[i].name) {
+                changed = true;
+                break;
+            }
+        }
+    }
+
+    if (changed) {
+        node.inputs = newInputs;
+        node.arrange?.();
+        if (!silent) node.setDirtyCanvas?.(true, true);
+    }
+}
+// ---------------------------------------------
+
 window.showRaykoToast = function(message, type = "error", node = null) {
     const existing = document.querySelector(".rayko-toast");
     if (existing) existing.remove();
@@ -54,6 +108,7 @@ app.registerExtension({
             const originalOnConfigure = nodeType.prototype.onConfigure;
             const originalOnSerialize = nodeType.prototype.onSerialize;
             const originalOnRemoved = nodeType.prototype.onRemoved;
+            const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
             
             nodeType.prototype.onNodeCreated = function() {
                 const result = originalOnNodeCreated ? originalOnNodeCreated.apply(this, arguments) : undefined;
@@ -92,6 +147,11 @@ app.registerExtension({
 
                 this.resizable = true;
                 this.setSize([this.targetWidth, this.size[1]]);
+
+                // --- Очистка фантомных слотов ---
+                cleanRSInputs(this, nodeData);
+                setTimeout(() => cleanRSInputs(this, nodeData), 0);
+                setTimeout(() => cleanRSInputs(this, nodeData), 100);
 
                 const collectPresetData = () => ({
                     unet_name: this.widgets.find(w => w.name === "unet_name")?.value || "None",
@@ -549,6 +609,12 @@ app.registerExtension({
                 }
                 this.isRestoring = false;
                 const self = this;
+
+                // --- Очистка фантомных слотов при загрузке воркфлоу ---
+                cleanRSInputs(this, nodeData);
+                setTimeout(() => cleanRSInputs(this, nodeData), 0);
+                setTimeout(() => cleanRSInputs(this, nodeData), 100);
+
                 this.loadLoraList().then(() => {
                     self.updateUI();
                     
@@ -570,6 +636,13 @@ app.registerExtension({
                     });
                 });
                 return originalOnConfigure ? originalOnConfigure.apply(this, arguments) : undefined;
+            };
+
+            // --- Очистка фантомных слотов при попытке подключения ---
+            nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+                const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
+                cleanRSInputs(this, nodeData, true);
+                return r;
             };
 
             nodeType.prototype.saveToStorage = function() {

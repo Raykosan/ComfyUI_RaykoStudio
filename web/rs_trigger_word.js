@@ -1,4 +1,5 @@
 import { app } from "../../../scripts/app.js";
+import { cleanRSInputs } from "../rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (путь на уровень выше)
 
 app.registerExtension({
     name: "RaykoStudio.TriggerWord",
@@ -6,10 +7,34 @@ app.registerExtension({
         if (nodeData.name !== "RS_TriggerWord") return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
+        const origProtoOnConfigure = nodeType.prototype.onConfigure;
+        const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
+        };
+
+        // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+        nodeType.prototype.onConfigure = function(info) {
+            const r = origProtoOnConfigure ? origProtoOnConfigure.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            return r;
+        };
 
         nodeType.prototype.onNodeCreated = function () {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
             const node = this;
+
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            cleanRSInputs(node, nodeData);
+            setTimeout(() => cleanRSInputs(node, nodeData), 0);
+            setTimeout(() => cleanRSInputs(node, nodeData), 100);
+            // ---------------------------------
 
             const MIN_WIDTH = 210;
             const MIN_HEIGHT = 110;
@@ -238,6 +263,12 @@ app.registerExtension({
             const origOnConfigure = node.onConfigure;
             node.onConfigure = function (info) {
                 const res = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
+
+                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+                cleanRSInputs(node, nodeData);
+                setTimeout(() => cleanRSInputs(node, nodeData), 0);
+                setTimeout(() => cleanRSInputs(node, nodeData), 100);
+                // ------------------------------------
 
                 let saved = null;
 

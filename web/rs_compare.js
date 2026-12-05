@@ -61,6 +61,28 @@ function isPointInImageArea(node, localX, localY) {
            localY >= yStart && localY <= yStart + h;
 }
 
+// Удаляет дублирующиеся/лишние входные слоты, оставляя только image_1 и image_2
+function cleanRSInputs(node) {
+    if (!node.inputs) return;
+    const allowed = new Set(["image_1", "image_2"]);
+    const byName = new Map();
+
+    for (const inp of node.inputs) {
+        if (!inp || !allowed.has(inp.name)) continue;
+
+        const prev = byName.get(inp.name);
+
+        // Если есть дубль — оставляем тот, к которому реально подключён линк
+        if (!prev || (inp.link != null && prev.link == null)) {
+            byName.set(inp.name, inp);
+        }
+    }
+
+    node.inputs = Array.from(byName.values());
+    node.arrange?.();
+    node.setDirtyCanvas?.(true, true);
+}
+
 app.registerExtension({
     name: "RS.ImageCompare",
     setup() {
@@ -105,6 +127,19 @@ app.registerExtension({
                 hideWidget('pan_x');
                 hideWidget('pan_y');
                 
+                // Очистка дублирующихся слотов сразу после создания
+                cleanRSInputs(this);
+                setTimeout(() => cleanRSInputs(this), 0);
+                
+                return r;
+            };
+
+            // Очистка при загрузке сохранённого workflow
+            const onConfigure = nodeType.prototype.onConfigure;
+            nodeType.prototype.onConfigure = function () {
+                const r = onConfigure ? onConfigure.apply(this, arguments) : undefined;
+                cleanRSInputs(this);
+                setTimeout(() => cleanRSInputs(this), 0);
                 return r;
             };
 

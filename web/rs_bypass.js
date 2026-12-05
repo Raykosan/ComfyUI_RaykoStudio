@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ ОБЩЕЙ ФУНКЦИИ
 
 const RS_BYPASS_INSTANCES = new Set();
 
@@ -24,11 +25,18 @@ app.registerExtension({
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
         if (nodeData.name === "RS_Bypass") {
             const onNodeCreated = nodeType.prototype.onNodeCreated;
+            const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
             
             nodeType.prototype.onNodeCreated = function() {
                 const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
                 const self = this;
                 
+                // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+                cleanRSInputs(self, nodeData);
+                setTimeout(() => cleanRSInputs(self, nodeData), 0);
+                setTimeout(() => cleanRSInputs(self, nodeData), 100);
+                // ---------------------------------
+
                 RS_BYPASS_INSTANCES.add(self);
                 
                 self.data = {
@@ -992,6 +1000,12 @@ app.registerExtension({
                         onConfigure.apply(this, arguments);
                     }
                     
+                    // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ---
+                    cleanRSInputs(self, nodeData);
+                    setTimeout(() => cleanRSInputs(self, nodeData), 0);
+                    setTimeout(() => cleanRSInputs(self, nodeData), 100);
+                    // ----------------------------
+
                     if (stateWidget && stateWidget.value) {
                         try {
                             const restoredData = JSON.parse(stateWidget.value);
@@ -1040,6 +1054,13 @@ app.registerExtension({
                 }, 100);
 
                 return result;
+            };
+
+            // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПОДКЛЮЧЕНИЯ ЛИНКА ---
+            nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+                const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
+                cleanRSInputs(this, nodeData, true);
+                return r;
             };
         }
     }

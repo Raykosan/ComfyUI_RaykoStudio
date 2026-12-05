@@ -1,5 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
 
 const NODE_CLASS = "RSPrompts";
 let pendingDeleteName = null;
@@ -134,9 +135,23 @@ app.registerExtension({
         const origOnConfigure = nodeType.prototype.onConfigure;
         const origSerialize = nodeType.prototype.serialize;
         const origOnRemoved = nodeType.prototype.onRemoved;
+        const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+        
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
+        };
         
         nodeType.prototype.onConfigure = function(data) {
             const result = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
+            
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ПРИ ЗАГРУЗКЕ ---
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            // ----------------------------------------------
             
             let uid = this.properties?.rs_instance_uid || this.widgets?.find(w => w.name === "instance_uid")?.value;
             if (uid) {
@@ -266,18 +281,13 @@ app.registerExtension({
                 enableWidget.type = "hidden";
             }
 
-            const hidePhantomSlot = () => {
-                if (node.inputs) {
-                    const textInput = node.inputs.find(i => i.name === "text");
-                    if (textInput) {
-                        textInput.disabled = true;
-                        textInput.color_on = "transparent";
-                        textInput.color_off = "transparent";
-                        textInput.pos = [-1000, -1000];
-                    }
-                }
-            };
-            setTimeout(hidePhantomSlot, 0);
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            // cleanRSInputs удалит фантомный 'text' (это виджет), но сохранит
+            // 'text_input' (он в Python объявлен с forceInput: True)
+            cleanRSInputs(node, nodeData);
+            setTimeout(() => cleanRSInputs(node, nodeData), 0);
+            setTimeout(() => cleanRSInputs(node, nodeData), 100);
+            // ---------------------------------
 
             let waitingOverlay = null;
             let enforcementInterval = null;
@@ -388,9 +398,9 @@ app.registerExtension({
                 return node.inputs?.some(i => i.name === "text_input" && i.link !== null) || false;
             };
 
-            const origOnConnectionsChange = node.onConnectionsChange;
+            const origInstanceOnConnectionsChange = node.onConnectionsChange;
             node.onConnectionsChange = function(slotType, slotIndex, isConnected, link, linkInfo) {
-                if (origOnConnectionsChange) origOnConnectionsChange.apply(this, arguments);
+                if (origInstanceOnConnectionsChange) origInstanceOnConnectionsChange.apply(this, arguments);
                 updateStatusAndUI();
             };
 

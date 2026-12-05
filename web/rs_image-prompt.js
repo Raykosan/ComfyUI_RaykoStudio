@@ -1,11 +1,65 @@
 import { app } from "../../scripts/app.js";
 
+function cleanRSInputs(node, nodeData, silent = false) {
+    if (!node.inputs) return;
+    const required = nodeData?.input?.required || {};
+    const optional = nodeData?.input?.optional || {};
+    const allDefs = { ...required, ...optional };
+
+    const newInputs = [];
+
+    for (const [name, def] of Object.entries(allDefs)) {
+        if (!def) continue;
+        let type;
+        if (Array.isArray(def)) {
+            type = def[0];
+        } else if (def.type) {
+            type = def.type;
+        } else {
+            continue;
+        }
+
+        const isWidgetType = Array.isArray(type) || ["INT", "FLOAT", "STRING", "BOOLEAN"].includes(type);
+        const existing = node.inputs.find(i => i.name === name);
+
+        if (isWidgetType) {
+            if (existing && existing.link != null) {
+                newInputs.push(existing);
+            }
+        } else {
+            if (existing) {
+                newInputs.push(existing);
+            } else {
+                newInputs.push({ name, type, link: null });
+            }
+        }
+    }
+
+    let changed = newInputs.length !== node.inputs.length;
+    if (!changed) {
+        for (let i = 0; i < newInputs.length; i++) {
+            if (newInputs[i].name !== node.inputs[i].name) {
+                changed = true;
+                break;
+            }
+        }
+    }
+
+    if (changed) {
+        node.inputs = newInputs;
+        node.arrange?.();
+        if (!silent) node.setDirtyCanvas?.(true, true);
+    }
+}
+
 app.registerExtension({
     name: "RaykoStudio.ImagePrompt",
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
         if (nodeData.name !== "RS_ImagePrompt") return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
+        const onConfigure = nodeType.prototype.onConfigure;
+        const onConnectionsChange = nodeType.prototype.onConnectionsChange;
 
         nodeType.prototype.onNodeCreated = function () {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
@@ -53,6 +107,11 @@ app.registerExtension({
 
             syncWidget(w_image, "selected_image");
             syncWidget(w_prompt, "prompt");
+
+            // Очистка фантомных входных слотов
+            cleanRSInputs(node, nodeData);
+            setTimeout(() => cleanRSInputs(node, nodeData), 0);
+            setTimeout(() => cleanRSInputs(node, nodeData), 100);
 
             node.syncData = function () {
                 if (node.graph) {
@@ -404,6 +463,10 @@ app.registerExtension({
                 syncWidget(w_image, "selected_image");
                 syncWidget(w_prompt, "prompt");
 
+                cleanRSInputs(node, nodeData);
+                setTimeout(() => cleanRSInputs(node, nodeData), 0);
+                setTimeout(() => cleanRSInputs(node, nodeData), 100);
+
                 requestAnimationFrame(() => {
                     if (node.size) {
                         node.onResize([...node.size]);
@@ -470,6 +533,12 @@ app.registerExtension({
             });
 
             return result;
+        };
+
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = onConnectionsChange ? onConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
         };
     },
     setup() {}

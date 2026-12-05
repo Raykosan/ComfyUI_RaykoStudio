@@ -1,5 +1,6 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
+import { cleanRSInputs } from "../rs_shared_utils.js"; // <--- УКАЖИ ПРАВИЛЬНЫЙ ПУТЬ К УТИЛИТЕ
 
 let activeRSCollageNode = null;
 
@@ -26,9 +27,23 @@ app.registerExtension({
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         const origOnConfigure = nodeType.prototype.onConfigure;
         const origSerialize = nodeType.prototype.serialize;
+        const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = origOnConnectionsChange ? origOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
+        };
 
         nodeType.prototype.onConfigure = function(data) {
             const result = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
+            
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ПРИ ЗАГРУЗКЕ ---
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            // ----------------------------------------------
             
             // Восстанавливаем состояние из this.properties при загрузке ноды
             if (this.properties) {
@@ -66,6 +81,12 @@ app.registerExtension({
 
         nodeType.prototype.onNodeCreated = function() {
             const result = origOnNodeCreated ? origOnNodeCreated.apply(this, arguments) : undefined;
+
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            // ---------------------------------
 
             this.overlay = { x: 0, y: 0, width: 100, height: 100, rotation: 0, flipH: false, flipV: false };
             this.overlayRelative = { x: 0.5, y: 0.5, width: 0.3, height: 0.3, rotation: 0, flipH: false, flipV: false };

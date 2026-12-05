@@ -1,4 +1,5 @@
 import { app } from "../../scripts/app.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
 
 const NODE_TYPE = "RSSaveLoRA";
 
@@ -9,6 +10,32 @@ app.registerExtension({
         if (nodeData.name !== NODE_TYPE) return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
+        const origOnConfigure = nodeType.prototype.onConfigure;
+        const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = origOnConnectionsChange ? origOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
+        };
+
+        nodeType.prototype.onConfigure = function(info) {
+            const r = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
+            
+            // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            // ------------------------------------
+            
+            const w = this.widgets?.find(x => x.name === "filename_prefix");
+            if (w && typeof w.value === "string" && w.value.length) {
+                this.rs_data.filename_prefix = w.value;
+            }
+            return r;
+        };
+
         nodeType.prototype.onNodeCreated = function () {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
             const self = this;
@@ -29,6 +56,12 @@ app.registerExtension({
             this.setSize([this.targetWidth, 75]);
             this.widgets_start_y = 65;
 
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
+            // ---------------------------------
+
             this.syncToWidgets = function () {
                 if (prefixW) prefixW.value = self.rs_data.filename_prefix;
             };
@@ -40,6 +73,11 @@ app.registerExtension({
                 if (w && typeof w.value === "string" && w.value.length) {
                     self.rs_data.filename_prefix = w.value;
                 }
+                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ---
+                cleanRSInputs(self, nodeData);
+                setTimeout(() => cleanRSInputs(self, nodeData), 0);
+                setTimeout(() => cleanRSInputs(self, nodeData), 100);
+                // ----------------------------
                 return r;
             };
 

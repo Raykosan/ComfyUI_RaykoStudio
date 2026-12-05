@@ -1,5 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
 
 app.registerExtension({
     name: "RaykoSplineMask",
@@ -7,6 +8,7 @@ app.registerExtension({
         if (nodeData.name !== "RaykoSplineMask") return;
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
+        const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
         
         nodeType.prototype.onNodeCreated = function() {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
@@ -41,6 +43,12 @@ app.registerExtension({
             if (coordsWidget) {
                 coordsWidget.serializeValue = () => node.data.spline_coords;
             }
+
+            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
+            cleanRSInputs(node, nodeData);
+            setTimeout(() => cleanRSInputs(node, nodeData), 0);
+            setTimeout(() => cleanRSInputs(node, nodeData), 100);
+            // ---------------------------------
             
             node.image = new Image();
             node.imageLoaded = false;
@@ -953,6 +961,13 @@ app.registerExtension({
             const onConfigure = node.onConfigure;
             node.onConfigure = function(o) {
                 if (onConfigure) onConfigure.apply(this, arguments);
+                
+                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+                cleanRSInputs(node, nodeData);
+                setTimeout(() => cleanRSInputs(node, nodeData), 0);
+                setTimeout(() => cleanRSInputs(node, nodeData), 100);
+                // ------------------------------------
+
                 if (imageWidget && imageWidget.value) {
                     node.loadImage(imageWidget.value);
                 }
@@ -990,6 +1005,13 @@ app.registerExtension({
             }
             
             return result;
+        };
+
+        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
         };
     },
     

@@ -1,5 +1,67 @@
 import { app } from "../../scripts/app.js";
 
+function cleanRSInputs(node, nodeData, silent = false) {
+    if (!node.inputs) return;
+
+    const required = nodeData?.input?.required || {};
+    const optional = nodeData?.input?.optional || {};
+    const allDefs = { ...required, ...optional };
+    
+    const newInputs = [];
+    
+    // Проходим строго по тем входам, которые объявлены в Python-коде
+    for (const [name, def] of Object.entries(allDefs)) {
+        if (!def) continue;
+        
+        let type;
+        if (Array.isArray(def)) {
+            type = def[0];
+        } else if (def.type) {
+            type = def.type;
+        } else {
+            continue;
+        }
+
+        // Виджеты (INT, FLOAT, STRING, BOOLEAN, а также списки) не должны создавать сокеты,
+        // если только пользователь вручную не перетащил на них связь (тогда у них будет link)
+        const isWidgetType = Array.isArray(type) || ["INT", "FLOAT", "STRING", "BOOLEAN"].includes(type);
+        
+        const existing = node.inputs.find(i => i.name === name);
+        
+        if (isWidgetType) {
+            // Для виджетов оставляем сокет только если к нему подключен линк
+            if (existing && existing.link != null) {
+                newInputs.push(existing);
+            }
+        } else {
+            // Для сложных типов (VAE, MODEL и т.д.) всегда оставляем сокет
+            if (existing) {
+                newInputs.push(existing);
+            } else {
+                newInputs.push({ name, type, link: null });
+            }
+        }
+    }
+
+    // Проверяем, изменился ли массив входов
+    let changed = newInputs.length !== node.inputs.length;
+    if (!changed) {
+        for (let i = 0; i < newInputs.length; i++) {
+            if (newInputs[i].name !== node.inputs[i].name) {
+                changed = true;
+                break;
+            }
+        }
+    }
+
+    // Если изменился — применяем
+    if (changed) {
+        node.inputs = newInputs;
+        node.arrange?.();
+        if (!silent) node.setDirtyCanvas?.(true, true);
+    }
+}
+
 app.registerExtension({
     name: "RS.MultiLatent",
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
@@ -7,10 +69,16 @@ app.registerExtension({
 
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         const onConfigure = nodeType.prototype.onConfigure;
+        const onConnectionsChange = nodeType.prototype.onConnectionsChange;
 
         nodeType.prototype.onNodeCreated = function() {
             const result = onNodeCreated ? onNodeCreated.apply(this) : undefined;
             initCustomPresets(this);
+            
+            // Очищаем сразу и с небольшой задержкой, чтобы поймать все асинхронные добавления
+            cleanRSInputs(this, nodeData);
+            setTimeout(() => cleanRSInputs(this, nodeData), 0);
+            setTimeout(() => cleanRSInputs(this, nodeData), 100);
 
             const minWidth = 320;
             const minHeight = 340;
@@ -35,8 +103,18 @@ app.registerExtension({
                 if (this.updatePresetUI) {
                     this.updatePresetUI();
                 }
+                cleanRSInputs(this, nodeData);
+                setTimeout(() => cleanRSInputs(this, nodeData), 0);
+                setTimeout(() => cleanRSInputs(this, nodeData), 100);
             });
             return result;
+        };
+
+        // При изменении связей также проверяем, чтобы не появились фантомы
+        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
+            const r = onConnectionsChange ? onConnectionsChange.apply(this, arguments) : undefined;
+            cleanRSInputs(this, nodeData, true);
+            return r;
         };
     }
 });
@@ -55,6 +133,12 @@ function hideSystemWidgets(node) {
             w.computeSize = () => [0, 0];
         }
     });
+
+    // На всякий случай удаляем виджет vae, если он был ошибочно создан
+    const wVaeIdx = node.widgets.findIndex(w => w.name === "vae");
+    if (wVaeIdx !== -1) {
+        node.widgets.splice(wVaeIdx, 1);
+    }
 }
 
 function setWidgetVisible(w, visible) {

@@ -392,8 +392,6 @@ app.registerExtension({
 
             const onDrawForeground = nodeType.prototype.onDrawForeground;
             nodeType.prototype.onDrawForeground = function(ctx) {
-                if (this.flags?.collapsed) return;
-                /
                 if (onDrawForeground) onDrawForeground.apply(this, arguments);
 
                 const btnW = 90, btnH = 20;
@@ -430,8 +428,6 @@ app.registerExtension({
 
             const onMouseDown = nodeType.prototype.onMouseDown;
             nodeType.prototype.onMouseDown = function(event, pos, canvas) {
-                if (this.flags?.collapsed) return false;
-                
                 if (onMouseDown) onMouseDown.apply(this, arguments);
                 
                 if (!pos) return false;

@@ -1,6 +1,6 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { cleanRSInputs } from "../rs_shared_utils.js"; // <--- УКАЖИ ПРАВИЛЬНЫЙ ПУТЬ К УТИЛИТЕ
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- УКАЖИ ПРАВИЛЬНЫЙ ПУТЬ К УТИЛИТЕ
 
 let activeRSCollageNode = null;
 

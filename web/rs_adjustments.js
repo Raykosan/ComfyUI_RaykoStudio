@@ -1,6 +1,6 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { cleanRSInputs } from "../rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (проверь путь)
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (проверь путь)
 
 let activeNodeId = null;
 

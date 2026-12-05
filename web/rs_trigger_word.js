@@ -1,5 +1,5 @@
 import { app } from "../../../scripts/app.js";
-import { cleanRSInputs } from "../rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (путь на уровень выше)
+import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (путь на уровень выше)
 
 app.registerExtension({
     name: "RaykoStudio.TriggerWord",

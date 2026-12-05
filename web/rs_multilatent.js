@@ -9,7 +9,6 @@ function cleanRSInputs(node, nodeData, silent = false) {
     
     const newInputs = [];
     
-    // Проходим строго по тем входам, которые объявлены в Python-коде
     for (const [name, def] of Object.entries(allDefs)) {
         if (!def) continue;
         
@@ -22,19 +21,15 @@ function cleanRSInputs(node, nodeData, silent = false) {
             continue;
         }
 
-        // Виджеты (INT, FLOAT, STRING, BOOLEAN, а также списки) не должны создавать сокеты,
-        // если только пользователь вручную не перетащил на них связь (тогда у них будет link)
         const isWidgetType = Array.isArray(type) || ["INT", "FLOAT", "STRING", "BOOLEAN"].includes(type);
         
         const existing = node.inputs.find(i => i.name === name);
         
         if (isWidgetType) {
-            // Для виджетов оставляем сокет только если к нему подключен линк
             if (existing && existing.link != null) {
                 newInputs.push(existing);
             }
         } else {
-            // Для сложных типов (VAE, MODEL и т.д.) всегда оставляем сокет
             if (existing) {
                 newInputs.push(existing);
             } else {
@@ -43,7 +38,6 @@ function cleanRSInputs(node, nodeData, silent = false) {
         }
     }
 
-    // Проверяем, изменился ли массив входов
     let changed = newInputs.length !== node.inputs.length;
     if (!changed) {
         for (let i = 0; i < newInputs.length; i++) {
@@ -54,7 +48,6 @@ function cleanRSInputs(node, nodeData, silent = false) {
         }
     }
 
-    // Если изменился — применяем
     if (changed) {
         node.inputs = newInputs;
         node.arrange?.();
@@ -75,7 +68,6 @@ app.registerExtension({
             const result = onNodeCreated ? onNodeCreated.apply(this) : undefined;
             initCustomPresets(this);
             
-            // Очищаем сразу и с небольшой задержкой, чтобы поймать все асинхронные добавления
             cleanRSInputs(this, nodeData);
             setTimeout(() => cleanRSInputs(this, nodeData), 0);
             setTimeout(() => cleanRSInputs(this, nodeData), 100);
@@ -110,7 +102,6 @@ app.registerExtension({
             return result;
         };
 
-        // При изменении связей также проверяем, чтобы не появились фантомы
         nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
             const r = onConnectionsChange ? onConnectionsChange.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData, true);
@@ -134,7 +125,6 @@ function hideSystemWidgets(node) {
         }
     });
 
-    // На всякий случай удаляем виджет vae, если он был ошибочно создан
     const wVaeIdx = node.widgets.findIndex(w => w.name === "vae");
     if (wVaeIdx !== -1) {
         node.widgets.splice(wVaeIdx, 1);

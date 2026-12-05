@@ -1,6 +1,3 @@
-// rs_shared_utils.js
-// Универсальный фикс фантомных слотов для всех нод RaykoStudio
-
 export function cleanRSInputs(node, nodeData, silent = false) {
     if (!node.inputs) return;
     
@@ -22,7 +19,6 @@ export function cleanRSInputs(node, nodeData, silent = false) {
             continue;
         }
         
-        // Проверяем forceInput — если True, это настоящий входной слот, а не виджет
         const options = Array.isArray(def) && def.length > 1 && typeof def[1] === "object" ? def[1] : {};
         const forceInput = options.forceInput === true;
         
@@ -31,12 +27,10 @@ export function cleanRSInputs(node, nodeData, silent = false) {
         const existing = node.inputs.find(i => i.name === name);
         
         if (isWidgetType) {
-            // Виджет: оставляем слот только если к нему подключен линк
             if (existing && existing.link != null) {
                 newInputs.push(existing);
             }
         } else {
-            // Настоящий входной слот (сложный тип или forceInput): всегда оставляем
             if (existing) {
                 newInputs.push(existing);
             }

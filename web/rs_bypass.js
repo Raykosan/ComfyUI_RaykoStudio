@@ -1,5 +1,5 @@
 import { app } from "../../scripts/app.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ ОБЩЕЙ ФУНКЦИИ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 const RS_BYPASS_INSTANCES = new Set();
 
@@ -26,18 +26,43 @@ app.registerExtension({
         if (nodeData.name === "RS_Bypass") {
             const onNodeCreated = nodeType.prototype.onNodeCreated;
             const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
+
+            const origCollapse = nodeType.prototype.collapse;
+            nodeType.prototype.collapse = function() {
+                if (origCollapse) origCollapse.apply(this, arguments);
+
+                if (typeof this._rs_closeMenu === "function") {
+                    this._rs_closeMenu();
+                }
+                const menu = document.getElementById("rs-bypass-menu");
+                if (menu) menu.remove();
+                this.data && (this.data.menuOpen = false);
+
+                if (this.clickZones) this.clickZones = [];
+
+                this.graph?.setDirtyCanvas(true, true);
+            };
             
             nodeType.prototype.onNodeCreated = function() {
                 const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
                 const self = this;
                 
-                // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
                 cleanRSInputs(self, nodeData);
                 setTimeout(() => cleanRSInputs(self, nodeData), 0);
                 setTimeout(() => cleanRSInputs(self, nodeData), 100);
-                // ---------------------------------
-
+                
                 RS_BYPASS_INSTANCES.add(self);
+
+                self._collapseWatchInterval = setInterval(() => {
+                    if (self.flags?.collapsed) {
+                        const menu = document.getElementById("rs-bypass-menu");
+                        if (menu) menu.remove();
+                        if (self.data) self.data.menuOpen = false;
+                        if (self.clickZones && self.clickZones.length > 0) {
+                            self.clickZones = [];
+                        }
+                    }
+                }, 250);
                 
                 self.data = {
                     bypassedNodes: [],
@@ -402,6 +427,11 @@ app.registerExtension({
                 };
 
                 self.onDrawForeground = function(ctx, visibleRect) {
+                    if (self.flags?.collapsed) {
+                        self.clickZones = [];
+                        return;
+                    }
+                    
                     self._rs_syncFromExternal();
                     self._rs_syncToggleAllState();
 
@@ -753,6 +783,8 @@ app.registerExtension({
                 };
 
                 self.onMouseDown = function(e, pos, canvas) {
+                    if (self.flags?.collapsed) return false;
+                    
                     if (!self.clickZones.length) return false;
                     
                     for (const zone of self.clickZones) {
@@ -857,6 +889,8 @@ app.registerExtension({
                 };
 
                 self._rs_updateUI = function() {
+                    if (self.flags?.collapsed) return;
+                    
                     const pad = self.padding;
                     const rowH = self.rowHeight;
                     const bypassedItemsCount = self._lastBypassedCount >= 0 ? self._lastBypassedCount : (self.data.bypassedGroups.length + self.data.bypassedNodes.length);
@@ -991,6 +1025,22 @@ app.registerExtension({
                 const onRemoved = self.onRemoved;
                 self.onRemoved = function() {
                     RS_BYPASS_INSTANCES.delete(self);
+
+                    if (self._collapseWatchInterval) {
+                        clearInterval(self._collapseWatchInterval);
+                        self._collapseWatchInterval = null;
+                    }
+                    const menu = document.getElementById("rs-bypass-menu");
+                    if (menu) menu.remove();
+                    if (self._rs_escHandler) {
+                        document.removeEventListener("keydown", self._rs_escHandler);
+                        self._rs_escHandler = null;
+                    }
+                    if (self._rs_outsideHandler) {
+                        document.removeEventListener("pointerdown", self._rs_outsideHandler, true);
+                        self._rs_outsideHandler = null;
+                    }
+                    
                     if (onRemoved) return onRemoved.apply(this, arguments);
                 };
 
@@ -1000,12 +1050,10 @@ app.registerExtension({
                         onConfigure.apply(this, arguments);
                     }
                     
-                    // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ---
                     cleanRSInputs(self, nodeData);
                     setTimeout(() => cleanRSInputs(self, nodeData), 0);
                     setTimeout(() => cleanRSInputs(self, nodeData), 100);
-                    // ----------------------------
-
+                    
                     if (stateWidget && stateWidget.value) {
                         try {
                             const restoredData = JSON.parse(stateWidget.value);
@@ -1056,7 +1104,6 @@ app.registerExtension({
                 return result;
             };
 
-            // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПОДКЛЮЧЕНИЯ ЛИНКА ---
             nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
                 const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
                 cleanRSInputs(this, nodeData, true);

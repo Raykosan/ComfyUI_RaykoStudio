@@ -1,6 +1,5 @@
 import { app } from "../../../scripts/app.js";
 import { api } from "../../../scripts/api.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- УКАЖИ ПРАВИЛЬНЫЙ ПУТЬ К УТИЛИТЕ
 
 let activeRSCollageNode = null;
 
@@ -27,25 +26,11 @@ app.registerExtension({
         const origOnNodeCreated = nodeType.prototype.onNodeCreated;
         const origOnConfigure = nodeType.prototype.onConfigure;
         const origSerialize = nodeType.prototype.serialize;
-        const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
-
-        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
-        nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
-            const r = origOnConnectionsChange ? origOnConnectionsChange.apply(this, arguments) : undefined;
-            cleanRSInputs(this, nodeData, true);
-            return r;
-        };
+        const origCollapse = nodeType.prototype.collapse;
 
         nodeType.prototype.onConfigure = function(data) {
             const result = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
-            
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ПРИ ЗАГРУЗКЕ ---
-            cleanRSInputs(this, nodeData);
-            setTimeout(() => cleanRSInputs(this, nodeData), 0);
-            setTimeout(() => cleanRSInputs(this, nodeData), 100);
-            // ----------------------------------------------
-            
-            // Восстанавливаем состояние из this.properties при загрузке ноды
+
             if (this.properties) {
                 if (this.properties.overlayRelative) {
                     this.overlayRelative = { ...this.properties.overlayRelative };
@@ -58,16 +43,14 @@ app.registerExtension({
                 if (this.properties.featherType !== undefined) this.featherType = this.properties.featherType;
                 if (this.properties.blurRadius !== undefined) this.blurRadius = this.properties.blurRadius;
                 if (this.properties.blurHardness !== undefined) this.blurHardness = this.properties.blurHardness;
-                
-                // Синхронизируем нативные виджеты с восстановленными значениями
+
                 this._syncWidgetsFromState();
             }
-            
+
             return result;
         };
 
         nodeType.prototype.serialize = function() {
-            // Сохраняем текущее состояние в this.properties перед сериализацией графа
             if (this.properties) {
                 this.properties.overlayRelative = { ...this.overlayRelative };
                 this.properties.featherCenter = { ...this.featherCenter };
@@ -79,14 +62,20 @@ app.registerExtension({
             return origSerialize ? origSerialize.apply(this, arguments) : {};
         };
 
+        nodeType.prototype.collapse = function() {
+            if (origCollapse) origCollapse.apply(this, arguments);
+
+            if (this.advancedMode) {
+                this._toggleAdvancedMode(true);
+            }
+            if (this.overlayContainer) {
+                this.overlayContainer.style.display = 'none';
+            }
+            this.setDirtyCanvas(true);
+        };
+        
         nodeType.prototype.onNodeCreated = function() {
             const result = origOnNodeCreated ? origOnNodeCreated.apply(this, arguments) : undefined;
-
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
-            cleanRSInputs(this, nodeData);
-            setTimeout(() => cleanRSInputs(this, nodeData), 0);
-            setTimeout(() => cleanRSInputs(this, nodeData), 100);
-            // ---------------------------------
 
             this.overlay = { x: 0, y: 0, width: 100, height: 100, rotation: 0, flipH: false, flipV: false };
             this.overlayRelative = { x: 0.5, y: 0.5, width: 0.3, height: 0.3, rotation: 0, flipH: false, flipV: false };
@@ -142,7 +131,6 @@ app.registerExtension({
 
             this.heartbeatInterval = null;
 
-            // Кастомные виджеты
             this.customSliderRects = [];
             this.customSliderHover = [false, false, false];
             this.customSliderDragging = -1;
@@ -155,7 +143,6 @@ app.registerExtension({
             this.customDropdownOptionRects = [];
             this.customValueDisplayRects = [];
 
-            // Инициализация this.properties для новых нод
             if (!this.properties) {
                 this.properties = {};
             }
@@ -177,7 +164,6 @@ app.registerExtension({
                 }
             };
 
-            // Агрессивно прячем нативные виджеты
             ["opacity", "feather_type", "blur_radius", "blur_hardness"].forEach(n => {
                 const w = this.widgets?.find(w => w.name === n);
                 if (w) {
@@ -188,7 +174,6 @@ app.registerExtension({
                 }
             });
 
-            // Метод синхронизации состояния с this.properties и нативными виджетами
             this._syncProperties = function() {
                 if (!this.properties) this.properties = {};
                 this.properties.overlayRelative = { ...this.overlayRelative };
@@ -197,14 +182,13 @@ app.registerExtension({
                 this.properties.featherType = this.featherType;
                 this.properties.blurRadius = this.blurRadius;
                 this.properties.blurHardness = this.blurHardness;
-                
+
                 syncWidgetValue("opacity", this.opacity);
                 syncWidgetValue("feather_type", this.featherType);
                 syncWidgetValue("blur_radius", this.blurRadius);
                 syncWidgetValue("blur_hardness", this.blurHardness);
             };
-            
-            // Алиас для обратной совместимости вызовов
+
             this._syncWidgetsFromState = this._syncProperties;
 
             this.startHeartbeat = function() {
@@ -227,6 +211,15 @@ app.registerExtension({
                 }
             };
 
+            this._collapseWatchInterval = setInterval(() => {
+                if (this.flags?.collapsed) {
+                    if (this.advancedMode) this._toggleAdvancedMode(true);
+                    if (this.overlayContainer && this.overlayContainer.style.display !== 'none') {
+                        this.overlayContainer.style.display = 'none';
+                    }
+                }
+            }, 250);
+            
             if (!this.overlayContainer) {
                 this.overlayContainer = document.createElement('div');
                 this.overlayContainer.style.cssText = 'position:fixed;top:60px;left:0;right:0;bottom:0;background:rgba(10,10,10,0.96);z-index:999;display:none;flex-direction:row;align-items:stretch;font-family:system-ui,-apple-system,sans-serif;';
@@ -248,7 +241,7 @@ app.registerExtension({
                     l.style.cssText = 'color:#aaa;font-size:11px;font-weight:600;margin-bottom:-4px;display:block;';
                     return l;
                 };
-                
+
                 const makeBtn = (txt, col, onClick) => {
                     const b = document.createElement('button');
                     b.textContent = txt;
@@ -262,36 +255,36 @@ app.registerExtension({
                 const makeSlider = (label, key, min, max, step, isFloat = false) => {
                     const container = document.createElement('div');
                     container.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
-                    
+
                     const lbl = document.createElement('label');
                     lbl.textContent = label;
                     lbl.style.cssText = 'color:#aaa;font-size:11px;font-weight:600;';
                     container.appendChild(lbl);
-                    
+
                     const row = document.createElement('div');
                     row.style.cssText = 'display:flex;align-items:center;gap:8px;';
-                    
+
                     const slider = document.createElement('input');
                     slider.type = 'range';
                     slider.min = min;
                     slider.max = max;
                     slider.step = step;
                     slider.style.cssText = 'flex:1;height:4px;background:#252525;border-radius:2px;outline:none;cursor:pointer;-webkit-appearance:none;';
-                    
+
                     const valueDisplay = document.createElement('div');
                     valueDisplay.style.cssText = 'min-width:50px;text-align:center;background:#252525;color:#4CAF50;border:1px solid #444;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer;font-weight:600;transition:0.15s;';
-                    
+
                     const resetBtn = document.createElement('button');
                     resetBtn.textContent = '🔄️';
                     resetBtn.style.cssText = 'width:28px;height:28px;background:#252525;color:#888;border:1px solid #444;border-radius:4px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:0.15s;flex-shrink:0;';
                     resetBtn.onmouseenter = () => { resetBtn.style.background = '#2a2a2a'; resetBtn.style.color = '#fff'; resetBtn.style.borderColor = '#4CAF50'; };
                     resetBtn.onmouseleave = () => { resetBtn.style.background = '#252525'; resetBtn.style.color = '#888'; resetBtn.style.borderColor = '#444'; };
-                    
+
                     const updateValue = (val) => {
                         val = Math.max(min, Math.min(max, val));
                         slider.value = val;
                         valueDisplay.textContent = isFloat ? val.toFixed(2) : String(Math.round(val));
-                        
+
                         if (key === 'opacity') {
                             this.opacity = val / 100;
                         } else if (key === 'blurRadius') {
@@ -299,30 +292,30 @@ app.registerExtension({
                         } else if (key === 'blurHardness') {
                             this.blurHardness = Math.round(val);
                         }
-                        
+
                         this._syncProperties();
                         this.previewDirty = true;
                         this.setDirtyCanvas(true);
                     };
-                    
+
                     let initialValue;
                     if (key === 'opacity') initialValue = this.opacity * 100;
                     else if (key === 'blurRadius') initialValue = this.blurRadius;
                     else if (key === 'blurHardness') initialValue = this.blurHardness;
-                    
+
                     slider.value = initialValue;
                     valueDisplay.textContent = isFloat ? initialValue.toFixed(2) : String(Math.round(initialValue));
-                    
+
                     slider.oninput = () => {
                         const val = isFloat ? parseFloat(slider.value) : parseInt(slider.value);
                         updateValue(val);
                     };
-                    
+
                     valueDisplay.onclick = (e) => {
                         e.stopPropagation();
                         const popup = document.createElement('div');
                         popup.style.cssText = 'position:fixed;z-index:10004;background:#1a1a1a;border:1px solid #444;border-radius:6px;padding:8px 12px;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;gap:8px;';
-                        
+
                         const input = document.createElement('input');
                         input.type = 'number';
                         input.value = slider.value;
@@ -330,31 +323,31 @@ app.registerExtension({
                         input.max = max;
                         input.step = step;
                         input.style.cssText = 'width:100px;background:#222;color:#fff;border:1px solid #444;border-radius:4px;padding:6px 10px;font-size:12px;outline:none;';
-                        
+
                         const saveBtn = document.createElement('button');
                         saveBtn.textContent = 'OK';
                         saveBtn.style.cssText = 'background:#4CAF50;color:#fff;border:none;border-radius:4px;padding:6px 12px;font-size:12px;cursor:pointer;';
-                        
+
                         const doSave = () => {
                             let num = isFloat ? parseFloat(input.value) : parseInt(input.value);
                             if (isNaN(num)) num = parseFloat(slider.value);
                             updateValue(num);
                             popup.remove();
                         };
-                        
+
                         saveBtn.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); doSave(); };
                         input.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); doSave(); } };
-                        
+
                         popup.appendChild(input);
                         popup.appendChild(saveBtn);
                         document.body.appendChild(popup);
-                        
+
                         const popupWidth = popup.offsetWidth || 180;
                         const popupHeight = popup.offsetHeight || 40;
                         const rect = valueDisplay.getBoundingClientRect();
                         let leftPos = rect.right + 8;
                         let topPos = rect.top + (rect.height - popupHeight) / 2;
-                        
+
                         if (leftPos + popupWidth > window.innerWidth - 10) {
                             leftPos = rect.left - popupWidth - 8;
                         }
@@ -362,12 +355,12 @@ app.registerExtension({
                         if (topPos + popupHeight > window.innerHeight - 10) {
                             topPos = window.innerHeight - popupHeight - 10;
                         }
-                        
+
                         popup.style.left = leftPos + 'px';
                         popup.style.top = topPos + 'px';
-                        
+
                         setTimeout(() => { input.focus(); input.select(); }, 50);
-                        
+
                         setTimeout(() => {
                             const closeHandler = (ev) => {
                                 if (!popup.contains(ev.target)) {
@@ -378,7 +371,7 @@ app.registerExtension({
                             document.addEventListener('mousedown', closeHandler);
                         }, 100);
                     };
-                    
+
                     resetBtn.onclick = (e) => {
                         e.stopPropagation();
                         let defaultVal;
@@ -387,10 +380,10 @@ app.registerExtension({
                         else if (key === 'blurHardness') defaultVal = 0;
                         updateValue(defaultVal);
                     };
-                    
+
                     this.overlayInputs[key] = slider;
                     this.sliderDisplays[key] = valueDisplay;
-                    
+
                     row.appendChild(slider);
                     row.appendChild(valueDisplay);
                     row.appendChild(resetBtn);
@@ -440,7 +433,7 @@ app.registerExtension({
                     this.previewDirty = true;
                     this.setDirtyCanvas(true);
                 });
-                
+
                 this.sidePanel.appendChild(makeSlider("BLUR RADIUS", "blurRadius", 0, 100, 1, false));
                 this.sidePanel.appendChild(makeSlider("BLUR HARDNESS", "blurHardness", 0, 100, 1, false));
 
@@ -486,6 +479,10 @@ app.registerExtension({
             const origOnRemoved = this.onRemoved;
             this.onRemoved = function() {
                 this.stopHeartbeat();
+                if (this._collapseWatchInterval) {
+                    clearInterval(this._collapseWatchInterval);
+                    this._collapseWatchInterval = null;
+                }
                 try {
                     fetch("/rayko/rs_collage/cleanup", {
                         method: "POST",
@@ -884,9 +881,9 @@ app.registerExtension({
                         if (nw > this.canvasPixelSize) { nw = this.canvasPixelSize; nh = nw / (this.realOverlay.width / this.realOverlay.height); }
                         if (nh > this.canvasPixelSize) { nh = this.canvasPixelSize; nw = nh * (this.realOverlay.width / this.realOverlay.height); }
                         this.overlayRelative = { width: nw / this.displayWidth, height: nh / this.displayHeight, x: 0.5, y: 0.5, rotation: 0, flipH: false, flipV: false };
-                        
+
                         this.initialOverlayRelative = { ...this.overlayRelative };
-                        
+
                         this.updateOverlayAbsolute();
                         this._syncProperties();
                         this.computeAndApplyView();
@@ -1054,6 +1051,8 @@ app.registerExtension({
         };
 
         nodeType.prototype.onDrawForeground = function(ctx) {
+            if (this.flags?.collapsed) return;
+            
             if (this.advancedMode) {
                 ctx.clearRect(0, 0, this.size[0], this.size[1]);
                 return;
@@ -1322,11 +1321,11 @@ app.registerExtension({
         nodeType.prototype.onMouseDown = function(event, pos) {
             if (!this.advancedMode && pos) {
                 const toggleBtnW = 150, toggleBtnH = 24, toggleBtnX = (this.size[0] - toggleBtnW) / 2, toggleBtnY = 15;
-                if (pos[0] >= toggleBtnX && pos[0] <= toggleBtnX + toggleBtnW && pos[1] >= toggleBtnY && pos[1] <= toggleBtnY + toggleBtnH) { 
-                    this._toggleAdvancedMode(); 
-                    return true; 
+                if (pos[0] >= toggleBtnX && pos[0] <= toggleBtnX + toggleBtnW && pos[1] >= toggleBtnY && pos[1] <= toggleBtnY + toggleBtnH) {
+                    this._toggleAdvancedMode();
+                    return true;
                 }
-                
+
                 const resetBtnY = toggleBtnY + toggleBtnH + 5;
                 if (pos[0] >= toggleBtnX && pos[0] <= toggleBtnX + toggleBtnW && pos[1] >= resetBtnY && pos[1] <= resetBtnY + toggleBtnH) {
                     this._resetAllParameters();
@@ -1368,7 +1367,7 @@ app.registerExtension({
                         pos[1] >= rect.y && pos[1] <= rect.y + rect.h) {
                         const popup = document.createElement('div');
                         popup.style.cssText = 'position:fixed;z-index:10004;background:#1a1a1a;border:1px solid #444;border-radius:6px;padding:8px 12px;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;gap:8px;';
-                        
+
                         const input = document.createElement('input');
                         input.type = 'number';
                         input.value = rect.currentValue;
@@ -1376,16 +1375,16 @@ app.registerExtension({
                         input.max = rect.max;
                         input.step = rect.step;
                         input.style.cssText = 'width:100px;background:#222;color:#fff;border:1px solid #444;border-radius:4px;padding:6px 10px;font-size:12px;outline:none;';
-                        
+
                         const saveBtn = document.createElement('button');
                         saveBtn.textContent = 'OK';
                         saveBtn.style.cssText = 'background:#4CAF50;color:#fff;border:none;border-radius:4px;padding:6px 12px;font-size:12px;cursor:pointer;';
-                        
+
                         const doSave = () => {
                             let num = parseInt(input.value);
                             if (isNaN(num)) num = rect.currentValue;
                             num = Math.max(rect.min, Math.min(rect.max, num));
-                            
+
                             if (rect.key === "opacity") {
                                 this.opacity = num / 100;
                             } else if (rect.key === "blur_radius") {
@@ -1393,22 +1392,22 @@ app.registerExtension({
                             } else if (rect.key === "blur_hardness") {
                                 this.blurHardness = num;
                             }
-                            
+
                             this._syncProperties();
                             this.previewDirty = true;
                             this.setDirtyCanvas(true);
                             popup.remove();
                         };
-                        
+
                         saveBtn.onclick = (ev) => { ev.stopPropagation(); ev.preventDefault(); doSave(); };
                         input.onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); doSave(); } };
-                        
+
                         popup.appendChild(input);
                         popup.appendChild(saveBtn);
                         document.body.appendChild(popup);
-                        
+
                         setTimeout(() => { input.focus(); input.select(); }, 50);
-                        
+
                         setTimeout(() => {
                             const closeHandler = (ev) => {
                                 if (!popup.contains(ev.target)) {
@@ -1418,7 +1417,7 @@ app.registerExtension({
                             };
                             document.addEventListener('mousedown', closeHandler);
                         }, 100);
-                        
+
                         return true;
                     }
                 }
@@ -1524,7 +1523,7 @@ app.registerExtension({
 
             if (!this.advancedMode && pos) {
                 const btnW = (this.size[0] - 50) / 2, btnH = 30, gap = 10, y2 = this.size[1] - btnH - 15, y1 = y2 - btnH - gap;
-                
+
                 if (pos[0] >= 15 && pos[0] <= 15 + btnW && pos[1] >= y1 && pos[1] <= y1 + btnH) {
                     this.overlay.flipH = !this.overlay.flipH;
                     this.updateRelativeFromAbsolute();

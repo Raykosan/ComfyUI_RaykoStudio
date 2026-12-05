@@ -94,6 +94,52 @@ app.registerExtension({
       return container;
     }
 
+    const origOnRemovedProto = nodeType.prototype.onRemoved;
+    const origCollapse = nodeType.prototype.collapse;
+
+    nodeType.prototype.collapse = function() {
+      if (origCollapse) origCollapse.apply(this, arguments);
+
+      if (this.advancedMode) {
+        this._toggleAdvancedMode(true);
+      }
+      if (this.overlayContainer) {
+        this.overlayContainer.style.display = 'none';
+      }
+
+      if (this.currentRenderAbortController) {
+        this.currentRenderAbortController.abort();
+        this.currentRenderAbortController = null;
+      }
+      if (this._glowMaskTimeout) {
+        clearTimeout(this._glowMaskTimeout);
+        this._glowMaskTimeout = null;
+      }
+      if (this._glowMaskAbortController) {
+        this._glowMaskAbortController.abort();
+        this._glowMaskAbortController = null;
+      }
+      if (this._shadowMaskTimeout) {
+        clearTimeout(this._shadowMaskTimeout);
+        this._shadowMaskTimeout = null;
+      }
+      if (this._shadowMaskAbortController) {
+        this._shadowMaskAbortController.abort();
+        this._shadowMaskAbortController = null;
+      }
+      if (this.renderTimeout) {
+        clearTimeout(this.renderTimeout);
+        this.renderTimeout = null;
+      }
+
+      if (typeof this.closeTextarea === 'function') this.closeTextarea();
+      if (this.fontMenu) { this.fontMenu.remove(); this.fontMenu = null; }
+      if (this.lineSpacingPopup) { this.lineSpacingPopup.remove(); this.lineSpacingPopup = null; }
+      if (this.hexEditor) { this.hexEditor.remove(); this.hexEditor = null; }
+
+      this.setDirtyCanvas(true);
+    };
+    
     const onNodeCreated = nodeType.prototype.onNodeCreated;
     nodeType.prototype.onNodeCreated = function() {
       if (onNodeCreated) onNodeCreated.apply(this, arguments);
@@ -243,6 +289,38 @@ app.registerExtension({
       this.pendingEditorData = null;
       this.renderTimeout = null;
 
+      this._collapseWatchInterval = setInterval(() => {
+        if (this.flags?.collapsed) {
+          if (this.advancedMode) this._toggleAdvancedMode(true);
+          if (this.overlayContainer && this.overlayContainer.style.display !== 'none') {
+            this.overlayContainer.style.display = 'none';
+          }
+        }
+      }, 250);
+      
+      const origOnRemovedInstance = this.onRemoved;
+      this.onRemoved = function() {
+        if (this._collapseWatchInterval) {
+          clearInterval(this._collapseWatchInterval);
+          this._collapseWatchInterval = null;
+        }
+        if (this.currentRenderAbortController) {
+          this.currentRenderAbortController.abort();
+          this.currentRenderAbortController = null;
+        }
+        if (this._glowMaskTimeout) { clearTimeout(this._glowMaskTimeout); this._glowMaskTimeout = null; }
+        if (this._glowMaskAbortController) { this._glowMaskAbortController.abort(); this._glowMaskAbortController = null; }
+        if (this._shadowMaskTimeout) { clearTimeout(this._shadowMaskTimeout); this._shadowMaskTimeout = null; }
+        if (this._shadowMaskAbortController) { this._shadowMaskAbortController.abort(); this._shadowMaskAbortController = null; }
+        if (this.renderTimeout) { clearTimeout(this.renderTimeout); this.renderTimeout = null; }
+        if (typeof this.closeTextarea === 'function') this.closeTextarea();
+        if (this.fontMenu) { this.fontMenu.remove(); this.fontMenu = null; }
+        if (this.lineSpacingPopup) { this.lineSpacingPopup.remove(); this.lineSpacingPopup = null; }
+        if (this.hexEditor) { this.hexEditor.remove(); this.hexEditor = null; }
+        if (origOnRemovedInstance) origOnRemovedInstance.apply(this, arguments);
+        if (origOnRemovedProto) origOnRemovedProto.apply(this, arguments);
+      };
+      
       this.syncAllWidgets = function() {
         if (this._updatingWidgets) return;
         this._updatingWidgets = true;
@@ -752,7 +830,7 @@ app.registerExtension({
         const shadowContent = document.createElement('div');
         shadowContent.style.cssText = this._sectionStates.shadow ? 'display:block;' : 'display:none;';
         shadowContent.appendChild(div());
-        shadowContent.appendChild(createColorPickerRow(this, "COLOR", "shadow_color", this.textParams.        shadow_color));
+        shadowContent.appendChild(createColorPickerRow(this, "COLOR", "shadow_color", this.textParams.shadow_color));
         shadowContent.appendChild(div());
         shadowContent.appendChild(makeSlider("OFFSET X", "shadow_offset_x", -30, 30, 1, false));
         shadowContent.appendChild(makeSlider("OFFSET Y", "shadow_offset_y", -30, 30, 1, false));
@@ -1944,6 +2022,8 @@ app.registerExtension({
     };
 
     nodeType.prototype.onDrawForeground = function(ctx) {
+      if (this.flags?.collapsed) return;
+      
       if (this.advancedMode) {
         ctx.clearRect(0, 0, this.size[0], this.size[1]);
         return;
@@ -2162,7 +2242,7 @@ app.registerExtension({
       const btnH = 30;
       const btnGap2 = 10;
       const btnW2 = (this.size[0] - 35) / 2;
-      [[15, buttonsY, "✔️ APPLY", this.btnApplyHover, "#4CAF50"], [15+btnW2+btnGap2, buttonsY, " CANCEL", this.btnCancelHover, "#dc3545"]].forEach(([bx, by, txt, hov, col]) => {
+      [[15, buttonsY, "✔️ APPLY", this.btnApplyHover, "#4CAF50"], [15+btnW2+btnGap2, buttonsY, "❌ CANCEL", this.btnCancelHover, "#dc3545"]].forEach(([bx, by, txt, hov, col]) => {
         ctx.fillStyle = hov ? "#444" : "#2a2a2a";
         this.roundRect(ctx, bx, by, btnW2, btnH, 6);
         ctx.fill();

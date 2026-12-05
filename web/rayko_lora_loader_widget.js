@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 window.showRaykoToast = function(message, type = "error", node = null) {
     const existing = document.querySelector(".rayko-toast");
@@ -97,11 +97,9 @@ app.registerExtension({
                 this.draggingIndex = null;
                 this.dragCurrentY = null;
                 
-                // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
-                // ---------------------------------
                 
                 this.hiddenWidget = this.widgets.find(w => w.name === "lora_data");
                 const nodeRef = this;
@@ -560,11 +558,9 @@ app.registerExtension({
                 this.isRestoring = false;
                 const self = this;
                 
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
-                // ------------------------------------
                 
                 this.loadLoraList().then(() => {
                     self.updateUI();
@@ -604,7 +600,6 @@ app.registerExtension({
                 return originalOnConfigure ? originalOnConfigure.apply(this, arguments) : undefined;
             };
 
-            // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
             nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
                 const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
                 cleanRSInputs(this, nodeData, true);

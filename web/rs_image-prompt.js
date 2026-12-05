@@ -108,7 +108,6 @@ app.registerExtension({
             syncWidget(w_image, "selected_image");
             syncWidget(w_prompt, "prompt");
 
-            // Очистка фантомных входных слотов
             cleanRSInputs(node, nodeData);
             setTimeout(() => cleanRSInputs(node, nodeData), 0);
             setTimeout(() => cleanRSInputs(node, nodeData), 100);

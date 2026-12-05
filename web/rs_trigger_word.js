@@ -1,5 +1,5 @@
 import { app } from "../../../scripts/app.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ (путь на уровень выше)
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 app.registerExtension({
     name: "RaykoStudio.TriggerWord",
@@ -10,14 +10,12 @@ app.registerExtension({
         const origProtoOnConfigure = nodeType.prototype.onConfigure;
         const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
 
-        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
         nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
             const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData, true);
             return r;
         };
 
-        // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
         nodeType.prototype.onConfigure = function(info) {
             const r = origProtoOnConfigure ? origProtoOnConfigure.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData);
@@ -30,12 +28,10 @@ app.registerExtension({
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
             const node = this;
 
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
             cleanRSInputs(node, nodeData);
             setTimeout(() => cleanRSInputs(node, nodeData), 0);
             setTimeout(() => cleanRSInputs(node, nodeData), 100);
-            // ---------------------------------
-
+            
             const MIN_WIDTH = 210;
             const MIN_HEIGHT = 110;
             const BTN_HEIGHT = 24;
@@ -264,12 +260,10 @@ app.registerExtension({
             node.onConfigure = function (info) {
                 const res = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
 
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
                 cleanRSInputs(node, nodeData);
                 setTimeout(() => cleanRSInputs(node, nodeData), 0);
                 setTimeout(() => cleanRSInputs(node, nodeData), 100);
-                // ------------------------------------
-
+                
                 let saved = null;
 
                 if (Array.isArray(info?.widgets_values)) {

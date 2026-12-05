@@ -58,7 +58,6 @@ app.registerExtension({
             this.imageLoaded = false;
             this.dialogOpen = false;
             
-            // Приоритет: embeddedData -> путь к файлу
             if (this.properties.embeddedData) {
                 this.loadImage(this.properties.embeddedData);
             } else if (pathWidget.value) {
@@ -96,7 +95,6 @@ app.registerExtension({
                     this.widgets[widgetIndex].value = info.widgets_values[widgetIndex];
                 }
             }
-            // Восстановление картинки после загрузки JSON
             if (this.properties.embeddedData) {
                 this.loadImage(this.properties.embeddedData);
             } else if (this.widgets?.find(w => w.name === "_image_path")?.value) {
@@ -180,14 +178,12 @@ app.registerExtension({
             }
             
             const img = new Image();
-            // FIX: Восстановили crossOrigin для корректной работы toDataURL и CORS
             img.crossOrigin = "Anonymous"; 
             
             img.onload = () => {
                 this.cachedImage = img;
                 this.imageLoaded = true;
                 
-                // Обновляем embeddedData только если это не оно само (избегаем рекурсии и лишних операций)
                 if (!src.startsWith("data:")) {
                     this.updateEmbeddedData();
                 }

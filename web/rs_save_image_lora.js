@@ -1,5 +1,5 @@
 import { app } from "../../scripts/app.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 const NODE_TYPE = "RSSaveLoRA";
 
@@ -13,21 +13,31 @@ app.registerExtension({
         const origOnConfigure = nodeType.prototype.onConfigure;
         const origOnConnectionsChange = nodeType.prototype.onConnectionsChange;
 
-        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
         nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
             const r = origOnConnectionsChange ? origOnConnectionsChange.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData, true);
             return r;
         };
 
+        const origCollapse = nodeType.prototype.collapse;
+        nodeType.prototype.collapse = function() {
+            if (origCollapse) origCollapse.apply(this, arguments);
+
+            if (this._prefixPopup) {
+                this._prefixPopup.remove();
+                this._prefixPopup = null;
+            }
+            if (this.clickZones) this.clickZones = [];
+
+            this.graph?.setDirtyCanvas(true, true);
+        };
+        
         nodeType.prototype.onConfigure = function(info) {
             const r = origOnConfigure ? origOnConfigure.apply(this, arguments) : undefined;
-            
-            // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
+
             cleanRSInputs(this, nodeData);
             setTimeout(() => cleanRSInputs(this, nodeData), 0);
             setTimeout(() => cleanRSInputs(this, nodeData), 100);
-            // ------------------------------------
             
             const w = this.widgets?.find(x => x.name === "filename_prefix");
             if (w && typeof w.value === "string" && w.value.length) {
@@ -56,12 +66,35 @@ app.registerExtension({
             this.setSize([this.targetWidth, 75]);
             this.widgets_start_y = 65;
 
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
             cleanRSInputs(this, nodeData);
             setTimeout(() => cleanRSInputs(this, nodeData), 0);
             setTimeout(() => cleanRSInputs(this, nodeData), 100);
-            // ---------------------------------
-
+            
+            this._collapseWatchInterval = setInterval(() => {
+                if (self.flags?.collapsed) {
+                    if (self._prefixPopup) {
+                        self._prefixPopup.remove();
+                        self._prefixPopup = null;
+                    }
+                    if (self.clickZones && self.clickZones.length > 0) {
+                        self.clickZones = [];
+                    }
+                }
+            }, 250);
+            
+            const origOnRemovedInstance = this.onRemoved;
+            this.onRemoved = function() {
+                if (this._collapseWatchInterval) {
+                    clearInterval(this._collapseWatchInterval);
+                    this._collapseWatchInterval = null;
+                }
+                if (this._prefixPopup) {
+                    this._prefixPopup.remove();
+                    this._prefixPopup = null;
+                }
+                if (origOnRemovedInstance) origOnRemovedInstance.apply(this, arguments);
+            };
+            
             this.syncToWidgets = function () {
                 if (prefixW) prefixW.value = self.rs_data.filename_prefix;
             };
@@ -73,16 +106,19 @@ app.registerExtension({
                 if (w && typeof w.value === "string" && w.value.length) {
                     self.rs_data.filename_prefix = w.value;
                 }
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ---
                 cleanRSInputs(self, nodeData);
                 setTimeout(() => cleanRSInputs(self, nodeData), 0);
                 setTimeout(() => cleanRSInputs(self, nodeData), 100);
-                // ----------------------------
                 return r;
             };
 
             const origODF = this.onDrawForeground;
             this.onDrawForeground = function (ctx, vr) {
+                if (this.flags?.collapsed) {
+                    this.clickZones = [];
+                    return;
+                }
+                
                 if (origODF) origODF.apply(this, arguments);
                 this.clickZones = [];
                 const p = this.padding, lW = this.labelWidth, rH = this.rowHeight;
@@ -118,6 +154,8 @@ app.registerExtension({
 
             const origMouseDown = this.onMouseDown;
             this.onMouseDown = function (e, pos, canvas) {
+                if (this.flags?.collapsed) return false;
+                
                 for (const z of this.clickZones) {
                     if (pos[0] >= z.x && pos[0] <= z.x + z.w &&
                         pos[1] >= z.y && pos[1] <= z.y + z.h) {
@@ -128,6 +166,11 @@ app.registerExtension({
             };
 
             this.showPrefixInput = function (ev) {
+                if (self._prefixPopup) {
+                    self._prefixPopup.remove();
+                    self._prefixPopup = null;
+                }
+
                 const cv = self.rs_data.filename_prefix || '';
                 const pop = document.createElement('div');
                 pop.style.cssText = 'position:fixed;z-index:10002;background:#1a1a1a;border:1px solid #444;border-radius:6px;padding:8px 12px;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:flex;align-items:center;gap:8px;';
@@ -144,12 +187,25 @@ app.registerExtension({
                 pop.appendChild(btn);
                 if (ev) { pop.style.left = (ev.clientX + 8) + 'px'; pop.style.top = (ev.clientY + 8) + 'px'; }
                 document.body.appendChild(pop);
+                self._prefixPopup = pop;
+
                 setTimeout(() => { inp.focus(); if (cv.length) inp.select(); }, 50);
-                const save = () => { self.rs_data.filename_prefix = inp.value; self.syncToWidgets(); self.updateUI(); pop.remove(); };
+
+                const cleanup = () => {
+                    if (self._prefixPopup === pop) self._prefixPopup = null;
+                };
+
+                const save = () => {
+                    self.rs_data.filename_prefix = inp.value;
+                    self.syncToWidgets();
+                    self.updateUI();
+                    pop.remove();
+                    cleanup();
+                };
                 btn.onclick = (e) => { e.stopPropagation(); e.preventDefault(); save(); };
                 inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
                 setTimeout(() => {
-                    const cl = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener("mousedown", cl); } };
+                    const cl = (e) => { if (!pop.contains(e.target)) { pop.remove(); cleanup(); document.removeEventListener("mousedown", cl); } };
                     document.addEventListener("mousedown", cl);
                 }, 50);
             };

@@ -1,7 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
-// --- Универсальный фикс фантомных слотов ---
 function cleanRSInputs(node, nodeData, silent = false) {
     if (!node.inputs) return;
     const required = nodeData?.input?.required || {};
@@ -53,7 +52,6 @@ function cleanRSInputs(node, nodeData, silent = false) {
         if (!silent) node.setDirtyCanvas?.(true, true);
     }
 }
-// ---------------------------------------------
 
 window.showRaykoToast = function(message, type = "error", node = null) {
     const existing = document.querySelector(".rayko-toast");
@@ -148,7 +146,6 @@ app.registerExtension({
                 this.resizable = true;
                 this.setSize([this.targetWidth, this.size[1]]);
 
-                // --- Очистка фантомных слотов ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
@@ -610,7 +607,6 @@ app.registerExtension({
                 this.isRestoring = false;
                 const self = this;
 
-                // --- Очистка фантомных слотов при загрузке воркфлоу ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
@@ -638,7 +634,6 @@ app.registerExtension({
                 return originalOnConfigure ? originalOnConfigure.apply(this, arguments) : undefined;
             };
 
-            // --- Очистка фантомных слотов при попытке подключения ---
             nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
                 const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
                 cleanRSInputs(this, nodeData, true);

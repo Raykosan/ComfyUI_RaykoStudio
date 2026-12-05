@@ -40,7 +40,7 @@ function getImageArea(node) {
     const headerHeight = 50;
     const padding = 10;
     const yStart = headerHeight;
-    const widgetsHeight = 122; // Обновлено под новые отступы (3*24 + 2*6 + 6 + 22 + 10)
+    const widgetsHeight = 122;
     const widgetsGap = 10;
     const yEnd = node.size[1] - widgetsHeight - widgetsGap - padding;
     const w = Math.max(10, node.size[0] - padding * 2);
@@ -50,7 +50,7 @@ function getImageArea(node) {
 
 function getWidgetsArea(node) {
     const padding = 10;
-    const widgetsHeight = 122; // Обновлено
+    const widgetsHeight = 122;
     const y = node.size[1] - widgetsHeight - padding;
     return { y, height: widgetsHeight };
 }
@@ -61,7 +61,6 @@ function isPointInImageArea(node, localX, localY) {
            localY >= yStart && localY <= yStart + h;
 }
 
-// Удаляет дублирующиеся/лишние входные слоты, оставляя только image_1 и image_2
 function cleanRSInputs(node) {
     if (!node.inputs) return;
     const allowed = new Set(["image_1", "image_2"]);
@@ -72,7 +71,6 @@ function cleanRSInputs(node) {
 
         const prev = byName.get(inp.name);
 
-        // Если есть дубль — оставляем тот, к которому реально подключён линк
         if (!prev || (inp.link != null && prev.link == null)) {
             byName.set(inp.name, inp);
         }
@@ -127,14 +125,12 @@ app.registerExtension({
                 hideWidget('pan_x');
                 hideWidget('pan_y');
                 
-                // Очистка дублирующихся слотов сразу после создания
                 cleanRSInputs(this);
                 setTimeout(() => cleanRSInputs(this), 0);
                 
                 return r;
             };
 
-            // Очистка при загрузке сохранённого workflow
             const onConfigure = nodeType.prototype.onConfigure;
             nodeType.prototype.onConfigure = function () {
                 const r = onConfigure ? onConfigure.apply(this, arguments) : undefined;
@@ -238,7 +234,7 @@ app.registerExtension({
                 }
                 
                 const ROW_HEIGHT = 24;
-                const ROW_GAP = 6; // Уменьшено до 6 (как отступ до кнопки сброса)
+                const ROW_GAP = 6;
                 
                 this.rs_widgetRects = [];
                 
@@ -269,9 +265,7 @@ app.registerExtension({
                     ctx.textBaseline = "middle";
                     ctx.fillText(widget.label, widgetX + 8, rowY + ROW_HEIGHT / 2);
 
-                    // Gap уменьшен на 40: было 90, стало 50
                     const trackX = widgetX + 50;
-                    // Ширина трека увеличена на 40: было 190, стало 150
                     const trackW = widgetW - 142;
                     const trackY = rowY + ROW_HEIGHT / 2;
                     const trackH = 3;

@@ -1,5 +1,5 @@
 import { app } from "../../scripts/app.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 app.registerExtension({
     name: "RaykoStudio.ImageText",
@@ -67,12 +67,10 @@ app.registerExtension({
                 });
             }
 
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
             cleanRSInputs(node, nodeData);
             setTimeout(() => cleanRSInputs(node, nodeData), 0);
             setTimeout(() => cleanRSInputs(node, nodeData), 100);
-            // ---------------------------------
-
+            
             node.syncData = function () {
                 if (node.graph) {
                     node.graph.setDirtyCanvas(true, true);
@@ -403,12 +401,10 @@ app.registerExtension({
                 syncWidget(w_text, 'text');
                 syncWidget(w_image, 'selected_image');
 
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
                 cleanRSInputs(node, nodeData);
                 setTimeout(() => cleanRSInputs(node, nodeData), 0);
                 setTimeout(() => cleanRSInputs(node, nodeData), 100);
-                // ------------------------------------
-
+                
                 requestAnimationFrame(() => {
                     if (node.size) node.onResize([...node.size]);
                 });
@@ -493,7 +489,6 @@ app.registerExtension({
             return result;
         };
 
-        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
         nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
             const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData, true);

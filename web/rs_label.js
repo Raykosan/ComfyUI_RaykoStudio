@@ -288,7 +288,6 @@ app.registerExtension({
                 if (isDragging) { isDragging = false; title.style.cursor = "grab"; }
             });
 
-            // FIX: Перехват History API для отслеживания навигации ComfyUI
             const originalPushState = history.pushState;
             const originalReplaceState = history.replaceState;
             
@@ -307,7 +306,6 @@ app.registerExtension({
             };
 
             const closeDialog = () => {
-                // Восстанавливаем оригинальные методы History API
                 history.pushState = originalPushState;
                 history.replaceState = originalReplaceState;
                 
@@ -327,7 +325,6 @@ app.registerExtension({
             };
             document.addEventListener("visibilitychange", visibilityHandler);
             
-            // Оставляем hashchange как запасной вариант
             const currentHash = window.location.hash;
             const onHashChange = () => {
                 if (window.location.hash !== currentHash) closeDialog();

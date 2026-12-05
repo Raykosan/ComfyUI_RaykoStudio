@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 window.showRaykoToast = function(message, type = "error", node = null) {
     const existing = document.querySelector(".rayko-toast");
@@ -75,7 +75,6 @@ app.registerExtension({
             const originalOnRemoved = nodeType.prototype.onRemoved;
             const origProtoOnConnectionsChange = nodeType.prototype.onConnectionsChange;
 
-            // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
             nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
                 const r = origProtoOnConnectionsChange ? origProtoOnConnectionsChange.apply(this, arguments) : undefined;
                 cleanRSInputs(this, nodeData, true);
@@ -85,12 +84,10 @@ app.registerExtension({
             nodeType.prototype.onNodeCreated = function() {
                 const result = originalOnNodeCreated ? originalOnNodeCreated.apply(this, arguments) : undefined;
 
-                // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
-                // ---------------------------------
-
+                
                 this.loraRows = [];
                 this.loraOptions = [];
                 this.loraTree = {};
@@ -580,12 +577,10 @@ app.registerExtension({
             };
 
             nodeType.prototype.onConfigure = function(info) {
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
                 cleanRSInputs(this, nodeData);
                 setTimeout(() => cleanRSInputs(this, nodeData), 0);
                 setTimeout(() => cleanRSInputs(this, nodeData), 100);
-                // ------------------------------------
-
+                
                 this.isRestoring = true;
                 if (info.properties && info.properties["lora_rows"]) {
                     try {

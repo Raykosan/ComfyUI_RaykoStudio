@@ -1,12 +1,32 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { cleanRSInputs } from "./rs_shared_utils.js"; // <--- ИМПОРТ УТИЛИТЫ
+import { cleanRSInputs } from "./rs_shared_utils.js";
 
 app.registerExtension({
     name: "RaykoSplineMask",
     async beforeRegisterNodeDef(nodeType, nodeData, app) {
         if (nodeData.name !== "RaykoSplineMask") return;
 
+        const origCollapse = nodeType.prototype.collapse;
+        nodeType.prototype.collapse = function() {
+            if (origCollapse) origCollapse.apply(this, arguments);
+
+            const menu = document.querySelector('.spline-image-menu');
+            if (menu) menu.remove();
+
+            if (this._previewContainer) {
+                this._previewContainer.style.opacity = '0';
+                this._previewContainer.style.display = 'none';
+            }
+            if (this._overlayCanvas) {
+                this._overlayCanvas.style.display = 'none';
+                this._overlayCanvas.style.pointerEvents = 'none';
+            }
+            if (this.buttons) this.buttons.forEach(b => b.hover = false);
+
+            this.setDirtyCanvas(true);
+        };
+        
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
         
@@ -44,11 +64,24 @@ app.registerExtension({
                 coordsWidget.serializeValue = () => node.data.spline_coords;
             }
 
-            // --- ОЧИСТКА ФАНТОМНЫХ СЛОТОВ ---
             cleanRSInputs(node, nodeData);
             setTimeout(() => cleanRSInputs(node, nodeData), 0);
             setTimeout(() => cleanRSInputs(node, nodeData), 100);
-            // ---------------------------------
+            
+            node._collapseWatchInterval = setInterval(() => {
+                if (node.flags?.collapsed) {
+                    const menu = document.querySelector('.spline-image-menu');
+                    if (menu) menu.remove();
+                    if (node._previewContainer) {
+                        node._previewContainer.style.opacity = '0';
+                        node._previewContainer.style.display = 'none';
+                    }
+                    if (node._overlayCanvas) {
+                        node._overlayCanvas.style.display = 'none';
+                        node._overlayCanvas.style.pointerEvents = 'none';
+                    }
+                }
+            }, 250);
             
             node.image = new Image();
             node.imageLoaded = false;
@@ -99,10 +132,12 @@ app.registerExtension({
                 if (_overlayCanvas) {
                     _overlayCanvas.remove();
                     _overlayCanvas = null;
+                    node._overlayCanvas = null;
                 }
                 if (_previewContainer) {
                     _previewContainer.remove();
                     _previewContainer = null;
+                    node._previewContainer = null;
                 }
                 const menu = document.querySelector('.spline-image-menu');
                 if (menu) menu.remove();
@@ -110,6 +145,8 @@ app.registerExtension({
             };
             
             const checkOcclusion = (throttle = true) => {
+                if (node.flags?.collapsed) { _isOccluded = false; return; }
+                
                 if (!node.imageLoaded || !app.canvas) { _isOccluded = false; return; }
                 if (throttle) {
                     const now = performance.now();
@@ -150,6 +187,13 @@ app.registerExtension({
             const updateOverlayVisibility = () => {
                 if (!_overlayCanvas) return;
 
+                if (node.flags?.collapsed) {
+                    _overlayCanvas.style.zIndex = '-1';
+                    _overlayCanvas.style.display = 'none';
+                    _overlayCanvas.style.pointerEvents = 'none';
+                    return;
+                }
+                
                 const activeGraph = app.canvas.graph || app.graph;
 
                 if (node.graph && activeGraph && node.graph !== activeGraph) {
@@ -345,6 +389,7 @@ app.registerExtension({
                 
                 _previewContainer.appendChild(_previewImg);
                 document.body.appendChild(_previewContainer);
+                node._previewContainer = _previewContainer;
             };
             
             const showPreview = (imgPath, targetElement) => {
@@ -608,6 +653,8 @@ app.registerExtension({
             };
             
             const calculateImageRect = () => {
+                if (node.flags?.collapsed) return null;
+                
                 if (!app.canvas) return null;
                 
                 const ds = app.canvas.ds;
@@ -662,6 +709,10 @@ app.registerExtension({
             
             const syncPosition = () => {
                 if (!_overlayCanvas) return;
+                if (node.flags?.collapsed) {
+                    _overlayCanvas.style.display = 'none';
+                    return;
+                }
                 const imgRect = calculateImageRect();
                 if (!imgRect) return;
                 
@@ -684,6 +735,8 @@ app.registerExtension({
             
             const drawOverlay = () => {
                 if (!_overlayCanvas || !_lastRect || !node.imageLoaded) return;
+                if (node.flags?.collapsed) return;
+                
                 const width = parseFloat(_overlayCanvas.style.width);
                 const height = parseFloat(_overlayCanvas.style.height);
                 if (width <= 0 || height <= 0) return;
@@ -725,6 +778,7 @@ app.registerExtension({
             const createOverlayCanvas = () => {
                 if (_overlayCanvas) return;
                 _overlayCanvas = document.createElement("canvas");
+                node._overlayCanvas = _overlayCanvas;
                 
                 updateOverlayVisibility();
                 
@@ -809,6 +863,13 @@ app.registerExtension({
                         return;
                     }
 
+                    if (node.flags?.collapsed) {
+                        _overlayCanvas.style.display = 'none';
+                        _overlayCanvas.style.pointerEvents = 'none';
+                        _animationId = requestAnimationFrame(updateLoop);
+                        return;
+                    }
+                    
                     checkOcclusion(true);
                     updateOverlayVisibility();
                     syncPosition();
@@ -927,6 +988,8 @@ app.registerExtension({
             };
             
             node.onMouseMove = function(event, pos) {
+                if (this.flags?.collapsed) return;
+                
                 const [x, y] = pos;
                 let changed = false;
                 for (const btn of this.buttons) {
@@ -940,6 +1003,8 @@ app.registerExtension({
             };
             
             node.onMouseDown = function(event, pos) {
+                if (this.flags?.collapsed) return false;
+                
                 const [x, y] = pos;
                 for (const btn of this.buttons) {
                     if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
@@ -951,6 +1016,8 @@ app.registerExtension({
             };
             
             node.onResize = function(size) {
+                if (this.flags?.collapsed) return;
+                
                 if (size[0] < 320) size[0] = 320;
                 if (size[1] < 440) size[1] = 440;
                 
@@ -962,12 +1029,10 @@ app.registerExtension({
             node.onConfigure = function(o) {
                 if (onConfigure) onConfigure.apply(this, arguments);
                 
-                // --- ОЧИСТКА ПРИ ЗАГРУЗКЕ ВОРКФЛОУ ---
                 cleanRSInputs(node, nodeData);
                 setTimeout(() => cleanRSInputs(node, nodeData), 0);
                 setTimeout(() => cleanRSInputs(node, nodeData), 100);
-                // ------------------------------------
-
+                
                 if (imageWidget && imageWidget.value) {
                     node.loadImage(imageWidget.value);
                 }
@@ -982,6 +1047,11 @@ app.registerExtension({
             
             const originalOnRemoved = node.onRemoved;
             node.onRemoved = function() {
+                if (node._collapseWatchInterval) {
+                    clearInterval(node._collapseWatchInterval);
+                    node._collapseWatchInterval = null;
+                }
+                
                 cleanup();
                 
                 if (node._subgraphListeners) {
@@ -1007,7 +1077,6 @@ app.registerExtension({
             return result;
         };
 
-        // --- ОЧИСТКА ПРИ ПОПЫТКЕ ПРОТЯНУТЬ ЛИНК ---
         nodeType.prototype.onConnectionsChange = function(type, index, connected, link_info, input_info) {
             const r = originalOnConnectionsChange ? originalOnConnectionsChange.apply(this, arguments) : undefined;
             cleanRSInputs(this, nodeData, true);

@@ -9,6 +9,21 @@ app.registerExtension({
         const MIN_WIDTH = 300;
         const MIN_HEIGHT = 400;
 
+        const origCollapse = nodeType.prototype.collapse;
+        nodeType.prototype.collapse = function() {
+            if (origCollapse) origCollapse.apply(this, arguments);
+
+            if (this._rs_warningPopup) {
+                this._rs_warningPopup.remove();
+                this._rs_warningPopup = null;
+            }
+            if (this.buttons) {
+                this.buttons.forEach(b => b.hover = false);
+            }
+
+            this.setDirtyCanvas(true);
+        };
+        
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         nodeType.prototype.onNodeCreated = function () {
             if (onNodeCreated) onNodeCreated.apply(this, arguments);
@@ -35,6 +50,15 @@ app.registerExtension({
                 }
             };
             document.addEventListener("visibilitychange", this.onVisibilityChange);
+
+            this._collapseWatchInterval = setInterval(() => {
+                if (this.flags?.collapsed) {
+                    if (this._rs_warningPopup) {
+                        this._rs_warningPopup.remove();
+                        this._rs_warningPopup = null;
+                    }
+                }
+            }, 250);
         };
 
         const onRemoved = nodeType.prototype.onRemoved;
@@ -47,6 +71,15 @@ app.registerExtension({
             if (this.heartbeatInterval) {
                 clearInterval(this.heartbeatInterval);
                 this.heartbeatInterval = null;
+            }
+
+            if (this._collapseWatchInterval) {
+                clearInterval(this._collapseWatchInterval);
+                this._collapseWatchInterval = null;
+            }
+            if (this._rs_warningPopup) {
+                this._rs_warningPopup.remove();
+                this._rs_warningPopup = null;
             }
             
             console.log(`[ImSELECT 🦊] Node ${this.id} removed, sending cleanup signal...`);
@@ -62,6 +95,8 @@ app.registerExtension({
         const onResize = nodeType.prototype.onResize;
         nodeType.prototype.onResize = function(size) {
             if (onResize) onResize.apply(this, arguments);
+
+            if (this.flags?.collapsed) return;
             
             if (this.size[0] < MIN_WIDTH) this.size[0] = MIN_WIDTH;
             if (this.size[1] < MIN_HEIGHT) this.size[1] = MIN_HEIGHT;
@@ -92,6 +127,8 @@ app.registerExtension({
         };
 
         nodeType.prototype.autoSize = function(imageCount) {
+            if (this.flags?.collapsed) return;
+            
             const CONFIG = {
                 minImageSize: 120,
                 maxImageSize: 200,
@@ -203,15 +240,19 @@ app.registerExtension({
             `;
             
             document.body.appendChild(popup);
+
+            this._rs_warningPopup = popup;
             
             document.getElementById('imselect-warning-ok').addEventListener('click', () => {
                 popup.remove();
+                if (this._rs_warningPopup === popup) this._rs_warningPopup = null;
             });
             
             setTimeout(() => {
                 const closeHandler = (e) => {
                     if (!popup.contains(e.target)) {
                         popup.remove();
+                        if (this._rs_warningPopup === popup) this._rs_warningPopup = null;
                         document.removeEventListener('mousedown', closeHandler);
                     }
                 };
@@ -221,6 +262,8 @@ app.registerExtension({
 
         const onDrawForeground = nodeType.prototype.onDrawForeground;
         nodeType.prototype.onDrawForeground = function (ctx) {
+            if (this.flags?.collapsed) return;
+            
             if (onDrawForeground) onDrawForeground.apply(this, arguments);
 
             if (!this.imagePaths.length) {
@@ -405,6 +448,8 @@ app.registerExtension({
 
         const onMouseDown = nodeType.prototype.onMouseDown;
         nodeType.prototype.onMouseDown = function (event, pos, graphPos) {
+            if (this.flags?.collapsed) return false;
+            
             if (onMouseDown) onMouseDown.apply(this, arguments);
             const x = pos[0];
             const y = pos[1];
@@ -431,6 +476,8 @@ app.registerExtension({
 
         const onMouseMove = nodeType.prototype.onMouseMove;
         nodeType.prototype.onMouseMove = function (event, pos, graphPos) {
+            if (this.flags?.collapsed) return;
+            
             if (onMouseMove) onMouseMove.apply(this, arguments);
             const x = pos[0];
             const y = pos[1];

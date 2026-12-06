@@ -1497,12 +1497,16 @@ app.registerExtension({
                 const frozenScale = this.viewScale, frozenOffsetX = this.viewOffsetX, frozenOffsetY = this.viewOffsetY;
                 const worldMx = (mx - rectX - frozenOffsetX) / frozenScale, worldMy = (my - rectY - frozenOffsetY) / frozenScale;
                 const screenHandles = this.computeScreenHandles(rectX, rectY, frozenScale, frozenOffsetX, frozenOffsetY);
-                const cornerSize = 14, edgeSize = 18, rotateSize = 22;
+                const rotateSize = 22; // ручку поворота не меняем
+                const frameScreenMin = Math.min(this.overlay.width, this.overlay.height) * frozenScale;
+                const handleSize = Math.max(3, Math.min(10, frameScreenMin * 0.06));
                 let detectedType = null, minDist = Infinity;
-                const checkHandle = (name, h, threshold) => { const dist = Math.hypot(mx - h.x, my - h.y); if (dist < threshold && dist < minDist) { detectedType = name; minDist = dist; } };
+                const checkHandle = (name, h, threshold) => {
+                    const dist = Math.hypot(mx - h.x, my - h.y);
+                    if (dist < threshold && dist < minDist) { detectedType = name; minDist = dist; }
+                };
                 for (const [name, hPos] of Object.entries(screenHandles)) {
-                    const isEdge = ['scale-t', 'scale-b', 'scale-l', 'scale-r'].includes(name);
-                    const threshold = name === 'rotate' ? rotateSize : (isEdge ? edgeSize : cornerSize);
+                    const threshold = name === 'rotate' ? rotateSize : handleSize;
                     checkHandle(name, hPos, threshold);
                 }
                 this.dragType = detectedType;

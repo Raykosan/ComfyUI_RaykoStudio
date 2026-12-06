@@ -124,6 +124,11 @@ app.registerExtension({
                     infoWidget.value = this.getActiveSlotDisplayName(activeName);
                 }
 
+                if (this.flags?.collapsed) {
+                    this.setDirtyCanvas(true, true);
+                    return;
+                }
+                
                 this.setSize(this.computeSize());
                 this.size[0] = 350;
                 this.setSize(this.size);
@@ -232,6 +237,21 @@ app.registerExtension({
                 this.defaultWidth = 350;
                 
                 this.setDirtyCanvas(true, true);
+
+                this._collapseWatchInterval = setInterval(() => {
+                    if (this.flags?.collapsed) {
+                        this.setDirtyCanvas(true);
+                    }
+                }, 250);
+                
+                const origOnRemovedInstance = this.onRemoved;
+                this.onRemoved = function() {
+                    if (this._collapseWatchInterval) {
+                        clearInterval(this._collapseWatchInterval);
+                        this._collapseWatchInterval = null;
+                    }
+                    if (origOnRemovedInstance) origOnRemovedInstance.apply(this, arguments);
+                };
             };
 
             const onConnectionsChange = nodeType.prototype.onConnectionsChange;
@@ -361,6 +381,11 @@ app.registerExtension({
                     }
                 }
 
+                if (this.flags?.collapsed) {
+                    this.setDirtyCanvas(true, true);
+                    return;
+                }
+                
                 this.setSize(this.computeSize());
                 this.size[0] = 350;
                 this.setSize(this.size);
@@ -376,6 +401,11 @@ app.registerExtension({
 
             const onResize = nodeType.prototype.onResize;
             nodeType.prototype.onResize = function(size) {
+                if (this.flags?.collapsed) {
+                    if (onResize) onResize.apply(this, arguments);
+                    return size;
+                }
+                
                 if (onResize) onResize.apply(this, arguments);
                 
                 if (!this.defaultWidth) {
@@ -392,6 +422,8 @@ app.registerExtension({
 
             const onDrawForeground = nodeType.prototype.onDrawForeground;
             nodeType.prototype.onDrawForeground = function(ctx) {
+                if (this.flags?.collapsed) return;
+                
                 if (onDrawForeground) onDrawForeground.apply(this, arguments);
 
                 const btnW = 90, btnH = 20;
@@ -428,6 +460,8 @@ app.registerExtension({
 
             const onMouseDown = nodeType.prototype.onMouseDown;
             nodeType.prototype.onMouseDown = function(event, pos, canvas) {
+                if (this.flags?.collapsed) return false;
+                
                 if (onMouseDown) onMouseDown.apply(this, arguments);
                 
                 if (!pos) return false;

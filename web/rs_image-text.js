@@ -9,6 +9,12 @@ app.registerExtension({
         const onNodeCreated = nodeType.prototype.onNodeCreated;
         const originalOnConnectionsChange = nodeType.prototype.onConnectionsChange;
 
+        const origCollapse = nodeType.prototype.collapse;
+        nodeType.prototype.collapse = function() {
+            if (origCollapse) origCollapse.apply(this, arguments);
+            this.setDirtyCanvas(true);
+        };
+        
         nodeType.prototype.onNodeCreated = function () {
             const result = onNodeCreated ? onNodeCreated.apply(this, arguments) : undefined;
             const node = this;
@@ -406,6 +412,7 @@ app.registerExtension({
                 setTimeout(() => cleanRSInputs(node, nodeData), 100);
                 
                 requestAnimationFrame(() => {
+                    if (node.flags?.collapsed) return;
                     if (node.size) node.onResize([...node.size]);
                 });
             };
@@ -414,13 +421,15 @@ app.registerExtension({
                 if (!document.hidden && node.graph) {
                     node.graph.setDirtyCanvas(true, true);
                     node.syncData();
-                    if (node.size) node.onResize([...node.size]);
+                    if (!node.flags?.collapsed && node.size) node.onResize([...node.size]);
                 }
             };
             document.addEventListener("visibilitychange", node.visibilityHandler);
 
             const originalOnResize = node.onResize;
             node.onResize = function (size) {
+                if (this.flags?.collapsed) return;
+                
                 if (size[0] < MIN_WIDTH) size[0] = MIN_WIDTH;
                 if (size[1] < MIN_HEIGHT) size[1] = MIN_HEIGHT;
 
@@ -456,6 +465,8 @@ app.registerExtension({
             };
 
             node.onDrawBackground = function (ctx) {
+                if (this.flags?.collapsed) return;
+                
                 const w = this.size[0];
                 const h = this.size[1];
                 const radius = 8;
@@ -483,6 +494,7 @@ app.registerExtension({
             }
 
             requestAnimationFrame(() => {
+                if (node.flags?.collapsed) return;
                 node.onResize([MIN_WIDTH, MIN_HEIGHT]);
             });
 

@@ -89,6 +89,8 @@ app.registerExtension({
                 };
                 
                 const calculateImageRect = () => {
+                    if (node.flags?.collapsed) return null;
+                    
                     if (!app.canvas) return null;
                     
                     const ds = app.canvas.ds;
@@ -152,22 +154,36 @@ app.registerExtension({
                 
                 const updateOverlayVisibility = () => {
                     if (!_overlayCanvas) return;
-                    
-                    const currentGraph = app.canvas.graph || node.graph;
-                    const rootGraph = app.graph; 
-                    const isInSubgraph = currentGraph !== rootGraph;
-                    
-                    if (isInSubgraph) {
+
+                    const hide = () => {
                         _overlayCanvas.style.zIndex = '-1';
                         _overlayCanvas.style.display = 'none';
                         _overlayCanvas.style.pointerEvents = 'none';
-                    } else {
-                        _overlayCanvas.style.zIndex = '900';
-                        _overlayCanvas.style.display = node.imageReady ? 'block' : 'none';
-                        _overlayCanvas.style.pointerEvents = 'auto';
-                    }
-                };
+                    };
 
+                    if (node.flags?.collapsed) {
+                        hide();
+                        return;
+                    }
+
+                    const activeGraph = (app.canvas && app.canvas.graph) || app.graph;
+                    if (!activeGraph || !node.graph || node.graph !== activeGraph) {
+                        hide();
+                        return;
+                    }
+
+                    if (!node.imageReady) {
+                        hide();
+                        return;
+                    }
+
+                    _overlayCanvas.style.zIndex = '900';
+                    _overlayCanvas.style.display = 'block';
+                    _overlayCanvas.style.pointerEvents = 'auto';
+                };
+                node._updateOverlayVisibility = updateOverlayVisibility;
+                node._resetLastRect = () => { _lastRect = null; };
+                
                 const handleGraphChange = () => updateOverlayVisibility();
                 
                 api.addEventListener('graph_changed', handleGraphChange);
@@ -193,6 +209,8 @@ app.registerExtension({
 
                 const syncPosition = () => {
                     if (!_overlayCanvas) return;
+                    if (node.flags?.collapsed) return;
+                    
                     const imgRect = calculateImageRect();
                     if (!imgRect) return;
                     
@@ -212,11 +230,13 @@ app.registerExtension({
                         drawOverlay();
                     }
                 };
+                node._syncPosition = syncPosition;
                 
                 const createOverlayCanvas = () => {
                     if (_overlayCanvas) return;
                     _overlayCanvas = document.createElement("canvas");
                     _overlayCanvas.className = "rayko-inspline-overlay";
+                    node._overlayCanvas = _overlayCanvas;
                     
                     updateOverlayVisibility();
                     
@@ -232,6 +252,8 @@ app.registerExtension({
                     _overlayCanvas.addEventListener("mousedown", (e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        if (node.flags?.collapsed) return;
+                        
                         const rect = _overlayCanvas.getBoundingClientRect();
                         const x = e.clientX - rect.left;
                         const y = e.clientY - rect.top;
@@ -266,6 +288,8 @@ app.registerExtension({
                 };
                 
                 const drawOverlay = () => {
+                    if (node.flags?.collapsed) return;
+                    
                     if (!_overlayCanvas || !_lastRect) return;
                     const width = parseFloat(_overlayCanvas.style.width || "0");
                     const height = parseFloat(_overlayCanvas.style.height || "0");
@@ -393,6 +417,8 @@ app.registerExtension({
                 
                 const onResize = node.onResize;
                 node.onResize = function(size) {
+                    if (this.flags?.collapsed) return;
+                    
                     if (onResize) onResize.apply(this, arguments);
                     if (size[0] < 450) size[0] = 450;
                     _lastRect = null;
@@ -405,6 +431,8 @@ app.registerExtension({
                 };
                 
                 node.onMouseMove = function(event, pos, graphPos) {
+                    if (this.flags?.collapsed) return;
+                    
                     const [x, y] = pos;
                     let needsRedraw = false;
                     for (let btn of this.buttons) {
@@ -415,6 +443,8 @@ app.registerExtension({
                 };
                 
                 node.onMouseDown = function(event, pos, graphPos) {
+                    if (this.flags?.collapsed) return false;
+                    
                     const [x, y] = pos;
                     for (let btn of this.buttons) {
                         if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
@@ -517,6 +547,7 @@ app.registerExtension({
                     if (_overlayCanvas) { 
                         _overlayCanvas.remove(); 
                         _overlayCanvas = null; 
+                        node._overlayCanvas = null;
                     }
                     
                     fetch("/rayko/inspline/clear_preset", {
@@ -535,7 +566,7 @@ app.registerExtension({
                 const originalOnRendered = app.canvas.onRendered;
                 app.canvas.onRendered = function() {
                     if (originalOnRendered) originalOnRendered.apply(this, arguments);
-                    if (_overlayCanvas && node.imageReady) {
+                    if (_overlayCanvas && node.imageReady && !node.flags?.collapsed) {
                         _lastRect = null;
                         syncPosition();
                     }
@@ -557,13 +588,10 @@ app.registerExtension({
                 node.image.src = image_url + "&t=" + Date.now();
                 node.image.onload = () => {
                     node.imageReady = true;
-                    const overlay = document.querySelector('.rayko-inspline-overlay');
-                    if (overlay) {
-                        updateOverlayVisibility();
-                    }
+                    if (node._updateOverlayVisibility) node._updateOverlayVisibility();
                     setTimeout(() => {
-                        _lastRect = null;
-                        syncPosition();
+                        if (node._resetLastRect) node._resetLastRect();
+                        if (node._syncPosition) node._syncPosition();
                     }, 100);
                     node.setDirtyCanvas(true, true);
                 };

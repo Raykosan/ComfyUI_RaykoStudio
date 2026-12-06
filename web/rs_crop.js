@@ -221,6 +221,8 @@ app.registerExtension({
                 };
                 
                 const calculateImageRect = () => {
+                    if (node.flags?.collapsed) return null;
+                    
                     if (!app.canvas || !node.imageReady) return null;
                     
                     const ds = app.canvas.ds;
@@ -286,20 +288,32 @@ app.registerExtension({
                 
                 const updateOverlayVisibility = () => {
                     if (!node._overlayCanvas) return;
-                    
-                    const currentGraph = app.canvas.graph || node.graph;
-                    const rootGraph = app.graph; 
-                    const isInSubgraph = currentGraph !== rootGraph;
-                    
-                    if (isInSubgraph) {
+
+                    const hide = () => {
                         node._overlayCanvas.style.zIndex = '-1';
                         node._overlayCanvas.style.display = 'none';
                         node._overlayCanvas.style.pointerEvents = 'none';
-                    } else {
-                        node._overlayCanvas.style.zIndex = '900';
-                        node._overlayCanvas.style.display = node.imageReady ? 'block' : 'none';
-                        node._overlayCanvas.style.pointerEvents = 'auto';
+                    };
+
+                    if (node.flags?.collapsed) {
+                        hide();
+                        return;
                     }
+
+                    const activeGraph = (app.canvas && app.canvas.graph) || app.graph;
+                    if (!activeGraph || !node.graph || node.graph !== activeGraph) {
+                        hide();
+                        return;
+                    }
+
+                    if (!node.imageReady) {
+                        hide();
+                        return;
+                    }
+
+                    node._overlayCanvas.style.zIndex = '900';
+                    node._overlayCanvas.style.display = 'block';
+                    node._overlayCanvas.style.pointerEvents = 'auto';
                 };
 
                 const handleGraphChange = () => updateOverlayVisibility();
@@ -327,6 +341,8 @@ app.registerExtension({
 
                 const syncPosition = () => {
                     if (!node._overlayCanvas) return;
+                    if (node.flags?.collapsed) return;
+                    
                     const imgRect = calculateImageRect();
                     if (!imgRect) return;
                     
@@ -373,6 +389,7 @@ app.registerExtension({
                     node._overlayCanvas.addEventListener("mousedown", (e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        if (node.flags?.collapsed) return;
                         
                         const rect = node._overlayCanvas.getBoundingClientRect();
                         const x = e.clientX - rect.left;
@@ -422,6 +439,7 @@ app.registerExtension({
                     
                     node._overlayCanvas.addEventListener("mousemove", (e) => {
                         if (!_isSelecting && !_isDragging && !_isResizing) return;
+                        if (node.flags?.collapsed) return;
                         
                         const rect = node._overlayCanvas.getBoundingClientRect();
                         const x = e.clientX - rect.left;
@@ -499,13 +517,17 @@ app.registerExtension({
                             updateCropRect();
                         }
                         
-                        node._overlayCanvas.releasePointerCapture(e.pointerId || 1);
+                        try {
+                            node._overlayCanvas.releasePointerCapture(e.pointerId || 1);
+                        } catch (err) {}
                     });
                     
                     startSyncLoop();
                 };
                 
                 const drawOverlay = () => {
+                    if (node.flags?.collapsed) return;
+                    
                     if (!node._overlayCanvas) return;
                     const width = parseFloat(node._overlayCanvas.style.width || "0");
                     const height = parseFloat(node._overlayCanvas.style.height || "0");
@@ -653,6 +675,8 @@ app.registerExtension({
                 
                 const onResize = node.onResize;
                 node.onResize = function(size) {
+                    if (this.flags?.collapsed) return;
+                    
                     if (onResize) onResize.apply(this, arguments);
                 };
                 
@@ -662,6 +686,8 @@ app.registerExtension({
                 };
                 
                 node.onMouseMove = function(event, pos, graphPos) {
+                    if (this.flags?.collapsed) return;
+                    
                     const [x, y] = pos;
                     let needsRedraw = false;
                     for (let btn of this.buttons) {
@@ -672,6 +698,8 @@ app.registerExtension({
                 };
                 
                 node.onMouseDown = function(event, pos, graphPos) {
+                    if (this.flags?.collapsed) return false;
+                    
                     const [x, y] = pos;
                     for (let btn of this.buttons) {
                         if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {

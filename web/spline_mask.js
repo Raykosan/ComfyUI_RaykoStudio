@@ -123,6 +123,7 @@ app.registerExtension({
             let _lastRect = null;
             let _isOccluded = false;
             let _lastOcclusionCheck = 0;
+            let _nullGraphFrames = 0; // Счетчик кадров для клонированных (фантомных) нод
 
             const cleanup = () => {
                 if (_animationId) {
@@ -196,7 +197,8 @@ app.registerExtension({
                 
                 const activeGraph = app.canvas.graph || app.graph;
 
-                if (node.graph && activeGraph && node.graph !== activeGraph) {
+                // Проверка на отсутствие графа (для клонированных нод)
+                if (!node.graph || (activeGraph && node.graph !== activeGraph)) {
                     _overlayCanvas.style.zIndex = '-1';
                     _overlayCanvas.style.display = 'none';
                     _overlayCanvas.style.pointerEvents = 'none';
@@ -709,6 +711,7 @@ app.registerExtension({
             
             const syncPosition = () => {
                 if (!_overlayCanvas) return;
+                if (!node.graph) return; // Не синхронизируем позицию для нод, не привязанных к графу
                 if (node.flags?.collapsed) {
                     _overlayCanvas.style.display = 'none';
                     return;
@@ -858,9 +861,19 @@ app.registerExtension({
                 const updateLoop = () => {
                     if (!_overlayCanvas) return;
 
-                    if (node.graph && !node.graph.getNodeById(node.id)) {
-                        cleanup();
-                        return;
+                    // Защита от фантомных клонов (нод, не добавленных в граф)
+                    if (!node.graph) {
+                        _nullGraphFrames++;
+                        if (_nullGraphFrames > 600) { // Около 10 секунд при 60 fps
+                            cleanup();
+                            return;
+                        }
+                    } else {
+                        _nullGraphFrames = 0;
+                        if (!node.graph.getNodeById(node.id)) {
+                            cleanup();
+                            return;
+                        }
                     }
 
                     if (node.flags?.collapsed) {

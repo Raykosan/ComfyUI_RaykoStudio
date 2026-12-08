@@ -276,7 +276,7 @@ function buildUI() {
     ctrl.append(cropSizeRow, presetRow, snapRow);
 
     const maskColorInput = mkColorInput("mask:", "#ff0000");
-    const bgColorInput = mkColorInput("bg:", "#141414");
+    const bgColorInput = mkColorInput("canvas fill:", "#141414");
     const colorRow = mkEl("div", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;");
     colorRow.append(maskColorInput.row, bgColorInput.row);
     ctrl.appendChild(colorRow);
@@ -374,9 +374,11 @@ function fitCropInView(st, dom) {
 }
 function syncWidgets(st, widgets, node) {
     const s = quantizeSrc(crToSrc(st.cr, st.sf, st.scale));
-    const hex = st.maskColor.replace("#", "");
-    const mR = parseInt(hex.substring(0, 2), 16), mG = parseInt(hex.substring(2, 4), 16), mB = parseInt(hex.substring(4, 6), 16);
-    if (widgets.cropState) widgets.cropState.value = `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB}`;
+    const mHex = st.maskColor.replace("#", "");
+    const bHex = st.bgColor.replace("#", "");
+    const mR = parseInt(mHex.substring(0, 2), 16), mG = parseInt(mHex.substring(2, 4), 16), mB = parseInt(mHex.substring(4, 6), 16);
+    const bR = parseInt(bHex.substring(0, 2), 16), bG = parseInt(bHex.substring(2, 4), 16), bB = parseInt(bHex.substring(4, 6), 16);
+    if (widgets.cropState) widgets.cropState.value = `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB},${bR},${bG},${bB}`;
     if (node.graph) node.graph.setDirtyCanvas(true, true);
 }
 function setArLocked(st, dom, locked) {
@@ -436,9 +438,11 @@ function wireInteractions(st, dom, widgets, node, nodeId) {
         const name = dom.inputField.value.trim();
         if (!name) return;
         const s = quantizeSrc(crToSrc(st.cr, st.sf, st.scale));
-        const hex = st.maskColor.replace("#", "");
-        const mR = parseInt(hex.substring(0, 2), 16), mG = parseInt(hex.substring(2, 4), 16), mB = parseInt(hex.substring(4, 6), 16);
-        const presetData = { crop_state: `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB}`, maskColor: st.maskColor, bgColor: st.bgColor, outW: 0, outH: 0, cropAR: st.cropAR, arLocked: st.arLocked };
+        const mHex = st.maskColor.replace("#", "");
+        const bHex = st.bgColor.replace("#", "");
+        const mR = parseInt(mHex.substring(0, 2), 16), mG = parseInt(mHex.substring(2, 4), 16), mB = parseInt(mHex.substring(4, 6), 16);
+        const bR = parseInt(bHex.substring(0, 2), 16), bG = parseInt(bHex.substring(2, 4), 16), bB = parseInt(bHex.substring(4, 6), 16);
+        const presetData = { crop_state: `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB},${bR},${bG},${bB}`, maskColor: st.maskColor, bgColor: st.bgColor, outW: 0, outH: 0, cropAR: st.cropAR, arLocked: st.arLocked };
         fetch("/rs_outpaint/save_preset", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -492,6 +496,13 @@ function wireInteractions(st, dom, widgets, node, nodeId) {
                                 s = quantizeSrc(s);
                                 s = clampToValid(s, st.srcW, st.srcH);
                                 st.cr = srcToCr(s, st.sf, st.scale);
+                            }
+                            if (parts.length >= 12) {
+                                st.bgColor = "#" + [parts[9], parts[10], parts[11]]
+                                    .map(v => Math.max(0, Math.min(255, v | 0)).toString(16).padStart(2, "0")).join("");
+                                dom.bgColorInput.picker.value = st.bgColor;
+                                dom.bgColorInput.swatch.style.background = st.bgColor;
+                                dom.bgColorInput.hexInput.value = st.bgColor.toUpperCase();
                             }
                         }
                         updateMaskColors(st, dom); fitCropInView(st, dom); render(st, dom); syncWidgets(st, widgets, node);
@@ -915,7 +926,8 @@ app.registerExtension({
             dom.acceptBtn.addEventListener("click", async () => {
                 const s = quantizeSrc(crToSrc(st.cr, st.sf, st.scale));
                 const mR = parseInt(st.maskColor.slice(1, 3), 16), mG = parseInt(st.maskColor.slice(3, 5), 16), mB = parseInt(st.maskColor.slice(5, 7), 16);
-                const cropState = `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB}`;
+                const bR = parseInt(st.bgColor.slice(1, 3), 16), bG = parseInt(st.bgColor.slice(3, 5), 16), bB = parseInt(st.bgColor.slice(5, 7), 16);
+                const cropState = `${s.x},${s.y},${s.w},${s.h},0,0,${mR},${mG},${mB},${bR},${bG},${bB}`;
                 dom.acceptBtn.textContent = "⏳ Sending...";
                 dom.acceptBtn.disabled = true;
 

@@ -275,7 +275,8 @@ class RSOutpaint:
                 eff_h = src_h
 
             src_np = src.cpu().numpy()
-            out = np.full((eff_h, eff_w, 3), 0.5, dtype=np.float32)
+            out = np.empty((eff_h, eff_w, 3), dtype=np.float32)
+            out[:] = (bg_r / 255.0, bg_g / 255.0, bg_b / 255.0)
             mask = np.ones((eff_h, eff_w), dtype=np.float32)
 
             src_x_start = max(0, crop_x)

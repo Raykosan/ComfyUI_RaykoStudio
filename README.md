@@ -1179,10 +1179,11 @@ height - Final output height (after optional resize)
 # 🦊 RS Ref 2 Latent 
 **A lightweight node that encodes a reference image into latent space and injects it into positive/negative conditioning for reference-based generation workflows.**  
 
-<img width="490" height="286" alt="Screenshot_1" src="https://github.com/user-attachments/assets/d8d41f90-765e-4618-84b0-f54af656f1f5" />
+<img width="515" height="473" alt="Screenshot_1" src="https://github.com/user-attachments/assets/d5d5f719-e84e-4627-a379-c0f99794569a" />
 
 ### 🔥 Features  
-- **Image Processing** - Takes reference image and encodes it through VAE  
+- **Image Processing** - Takes reference image and encodes it through VAE
+- **Multi-Image Support** — Add as many reference images as you need. New `image_N` slots appear automatically when the previous one is connected  
 - **Conditioning Injection** - Automatically adds reference latents to both positive and negative conditioning  
 - **Automatic Size Handling** - Intelligently scales image dimensions to match VAE requirements  
 - **Clean & Simple** - No unnecessary complexity - just reference image → latent → conditioning  
@@ -1193,9 +1194,9 @@ height - Final output height (after optional resize)
 | Input | Type | Description |
 |-------|------|-------------|
 | `vae` | VAE | VAE model used to encode the image into latent space |
-| `image` | IMAGE | Reference image to encode |
 | `positive` | CONDITIONING | Positive conditioning from CLIP text encoder |
 | `negative` | CONDITIONING | Negative conditioning from CLIP text encoder |
+| `image_1`, `image_2`, … | IMAGE | Reference image to encode |
 
 
 | Output | Type | Description |
@@ -1205,11 +1206,12 @@ height - Final output height (after optional resize)
 | `latent` | LATENT | Encoded reference image as latent |
 
 ### 🪛 Usage  
-1. **Input Processing**: The node receives your reference image and VAE  
-2. **Size Calculation**: Automatically calculates optimal dimensions (multiples of 64 for most VAEs)  
-3. **Encoding**: Upscales the image using Lanczos interpolation and encodes it through VAE  
-4. **Conditioning Injection**: Adds the encoded latent to both positive and negative conditioning under the key `reference_latents`  
-5. **Output**: Returns modified conditioning and the latent representation  
+1. **Connect VAE & conditioning** — Plug in your VAE, positive conditioning, and (optionally) negative conditioning.  
+2. **Add reference images** — Connect your first image to `image_1`. As soon as it's connected, `image_2` appears. Repeat for as many references as your model supports. 
+3. **Automatic sizing** — The node rounds each image's dimensions up to the nearest valid multiple for the VAE, then upscales with Lanczos interpolation for maximum quality.  
+4. **Encoding** — Every image is encoded through the VAE into latent space.  
+5. **Conditioning injection** — All latents are gathered into a single list and appended to the conditioning under the key `reference_latents`.  
+6. **Output** — Feed the modified conditioning into your sampler. The `latent` output returns the first reference latent for convenience.  
 
 </details> 
 <details>

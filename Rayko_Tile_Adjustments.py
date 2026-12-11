@@ -41,7 +41,7 @@ class RSTileImage:
     RETURN_TYPES = ("IMAGE", "LIST", "TUPLE", "TUPLE", "INT", "INT")
     RETURN_NAMES = ("IMAGES", "POSITIONS", "ORIGINAL_SIZE", "GRID_SIZE", "tile_width", "tile_height")
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/tiles"
     DESCRIPTION = "Calculates tile size based on factors/overlap and splits the image into a batch of tiles."
 
     def calculate_tile_size(self, raw_size, factor, overlap_rate):

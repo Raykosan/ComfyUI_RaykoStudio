@@ -330,7 +330,7 @@ class RS_ImagePrompt:
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("prompt",)
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/prompt"
     DESCRIPTION = "Extracts the positive prompt from image metadata (ComfyUI, RS Prompts, RS Image-Prompt, PromptStash, A1111 PNG/JPG/WebP)."
 
     def process(self, image, prompt_preview=""):

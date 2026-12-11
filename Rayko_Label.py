@@ -20,7 +20,7 @@ from aiohttp import web
 
 class RSLabel:
     NAME = "🦊 RS Label"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/label"
     FUNCTION = "noop"
 
     @classmethod

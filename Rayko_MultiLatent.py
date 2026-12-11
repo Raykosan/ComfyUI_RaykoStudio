@@ -132,7 +132,7 @@ class RS_Image_MultiLatent:
     RETURN_TYPES = ("LATENT", "INT", "INT")
     RETURN_NAMES = ("latent", "width_px", "height_px")
     FUNCTION = "generate"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/latent"
     DESCRIPTION = "Universal latent generation node - automatically adapts to any VAE architecture."
 
     def _detect_vae_params(self, vae):

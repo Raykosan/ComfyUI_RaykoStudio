@@ -227,7 +227,7 @@ class RaykoStylesCSVLoader:
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("positive prompt", "negative prompt")
     FUNCTION = "load_style"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/loaders"
     DESCRIPTION = "Loads and combines styles from CSV files for prompt generation."
     
     @classmethod

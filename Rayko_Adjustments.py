@@ -50,7 +50,7 @@ class LRUCache:
 PENDING_ADJUSTMENTS = LRUCache(max_size=50)
 PREVIEW_CACHE = LRUCache(max_size=20)
 LUT_CACHE = LRUCache(max_size=10)
-BATCH_PARAMS = {}  # Глобальное хранилище для параметров батча {node_id: adjustments}
+BATCH_PARAMS = {}
 
 def tensor2pil(tensor):
     arr = (tensor.cpu().numpy() * 255.0).astype(np.uint8)
@@ -502,7 +502,6 @@ async def adjustments_handler(request):
         if node_id is None or adjustments is None:
             return web.json_response({"error": "Missing data"}, status=400)
         
-        # Если включен Batch - сохраняем параметры глобально
         if is_batch:
             BATCH_PARAMS[node_id] = adjustments
             
@@ -525,7 +524,6 @@ async def cancel_handler(request):
         node_id = str(data.get("node_id"))
         if node_id:
             PENDING_ADJUSTMENTS.put(node_id, {"status": "cancelled"})
-            # Очищаем batch-параметры при отмене
             BATCH_PARAMS.pop(node_id, None)
             temp_dir = folder_paths.get_temp_directory()
             cleanup_temp_files(node_id, temp_dir)
@@ -654,14 +652,13 @@ class RS_ImageAdjustments:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "apply_adjustments"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/image"
     OUTPUT_NODE = True
     DESCRIPTION = "Interactive image adjustments with real-time preview"
 
     def apply_adjustments(self, image, brightness, contrast, sharpen, hue, saturation, unique_id=None, advanced_params=None):
         unique_id = str(unique_id) if unique_id is not None else "unknown"
         
-        # Создаем безопасный fallback-тензор на случай ошибок/отмены
         safe_fallback = torch.zeros((1, 512, 512, 3)) 
         
         if image.numel() == 0:
@@ -684,13 +681,10 @@ class RS_ImageAdjustments:
         
         cleanup_temp_files(unique_id, td, exclude_file=bfn)
         
-        # === BATCH MODE CHECK ===
-        # Проверяем ДО входа в режим ожидания
         if unique_id in BATCH_PARAMS:
             print(f"[RS Adjustments] Node {unique_id}: Applying saved BATCH parameters...")
             adjustments = BATCH_PARAMS[unique_id].copy()
             
-            # Гарантируем наличие базовых параметров
             adjustments["brightness"] = adjustments.get("brightness", brightness)
             adjustments["contrast"] = adjustments.get("contrast", contrast)
             adjustments["sharpen"] = adjustments.get("sharpen", sharpen)
@@ -703,13 +697,10 @@ class RS_ImageAdjustments:
             result_pil = Image.fromarray(cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB))
             cleanup_temp_files(unique_id, td)
             
-            # Удаляем batch-параметры ТОЛЬКО после успешной обработки
-            # Это гарантирует, что следующий кадр уже не будет batch
             BATCH_PARAMS.pop(unique_id, None)
             
             return (pil2tensor(result_pil),)
         
-        # === ОБЫЧНЫЙ РЕЖИМ ===
         PENDING_ADJUSTMENTS.put(unique_id, {"status": "pending"})
         
         time.sleep(0.5)
@@ -739,7 +730,7 @@ class RS_ImageAdjustments:
             if PENDING_ADJUSTMENTS.cache[unique_id].get("status") == "cancelled":
                 print(f"[RS Image Adjustments] Cancelled by user for node {unique_id}")
                 PENDING_ADJUSTMENTS.cache.pop(unique_id, None)
-                BATCH_PARAMS.pop(unique_id, None)  # Очищаем batch при отмене
+                BATCH_PARAMS.pop(unique_id, None)
                 cleanup_temp_files(unique_id, td)
                 return (safe_fallback,)
         

@@ -39,7 +39,7 @@ class RSUpscaler:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "upscale"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/upscale"
 
     @classmethod
     def VALIDATE_INPUTS(cls, upscale_model, upscale_method, upscale_x, **kwargs):

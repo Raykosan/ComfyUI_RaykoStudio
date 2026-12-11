@@ -33,7 +33,7 @@ class RSInsertCropImage:
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("IMAGE",)
     FUNCTION = "insert_crop"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/crop"
     OUTPUT_NODE = True
     DESCRIPTION = "Node that allows insert a previously cut fragment back into the original image"
 

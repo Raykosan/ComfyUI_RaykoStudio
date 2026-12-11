@@ -162,7 +162,7 @@ class RaykoSplitVideoAudio:
     RETURN_TYPES = ("VIDEO", "AUDIO")
     RETURN_NAMES = ("video_only", "audio_only")
     FUNCTION = "split"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/video"
     DESCRIPTION = "Splits the video into a silent track and a separate audio stream."
 
     def split(self, video: Any):

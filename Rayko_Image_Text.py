@@ -44,7 +44,7 @@ class LoadImageWithText:
     RETURN_TYPES = ("IMAGE", "STRING")
     RETURN_NAMES = ("image", "text")
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/prompt"
     OUTPUT_NODE = True
     DESCRIPTION = "Node embeds any hidden text into the image that can be used later"
 

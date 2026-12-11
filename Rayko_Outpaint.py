@@ -91,7 +91,7 @@ class RSOutpaint:
     RETURN_NAMES = ("control_image", "control_mask", "mask_image", "width", "height")
     FUNCTION = "outpaint_prep"
     OUTPUT_NODE = True
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/outpainting"
     DESCRIPTION = "Interactive mask for outpaint with batch preset support"
 
     @classmethod

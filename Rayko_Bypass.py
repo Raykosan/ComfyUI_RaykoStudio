@@ -28,9 +28,9 @@ class RS_Bypass:
 
     RETURN_TYPES = ()
     FUNCTION = "execute"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/utility"
     OUTPUT_NODE = True
-    DESCRIPTION = "Bypass panel for nodes and groups.  Synced with ComfyUI bypass in both directions; state saved with the workflow."
+    DESCRIPTION = "Bypass panel for nodes and groups. Synced with ComfyUI bypass in both directions; state saved with the workflow."
 
     def execute(self, bypass_state="{}", **kwargs):
         return {}

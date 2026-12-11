@@ -50,7 +50,7 @@ class RaykoModelsLoaderPro:
     RETURN_TYPES = ("MODEL", "MODEL", "CLIP", "VAE", "VAE")
     RETURN_NAMES = ("MODEL", "MODEL 2", "CLIP", "VAE", "VAE 2")
     FUNCTION = "load_models"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/loaders"
     DESCRIPTION = "Pro version: Combines loaders for up to 2 models, dual-clip, 2 VAEs and LoRAs. Leave fields as 'None' if not needed."
 
     @classmethod

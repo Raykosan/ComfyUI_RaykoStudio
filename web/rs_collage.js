@@ -1497,7 +1497,7 @@ app.registerExtension({
                 const frozenScale = this.viewScale, frozenOffsetX = this.viewOffsetX, frozenOffsetY = this.viewOffsetY;
                 const worldMx = (mx - rectX - frozenOffsetX) / frozenScale, worldMy = (my - rectY - frozenOffsetY) / frozenScale;
                 const screenHandles = this.computeScreenHandles(rectX, rectY, frozenScale, frozenOffsetX, frozenOffsetY);
-                const rotateSize = 22; // ручку поворота не меняем
+                const rotateSize = 22;
                 const frameScreenMin = Math.min(this.overlay.width, this.overlay.height) * frozenScale;
                 const handleSize = Math.max(3, Math.min(10, frameScreenMin * 0.06));
                 let detectedType = null, minDist = Infinity;

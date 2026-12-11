@@ -47,7 +47,7 @@ class RSTileAssemble:
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("FINAL_IMAGE",)
     FUNCTION = "assemble"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/tiles"
     DESCRIPTION = "Assembles a batch of processed tiles back into a single image using calculated positions and feathered blending."
 
     def create_gradient_mask(self, size, direction):

@@ -123,7 +123,7 @@ app.registerExtension({
             let _lastRect = null;
             let _isOccluded = false;
             let _lastOcclusionCheck = 0;
-            let _nullGraphFrames = 0; // Счетчик кадров для клонированных (фантомных) нод
+            let _nullGraphFrames = 0;
 
             const cleanup = () => {
                 if (_animationId) {
@@ -197,7 +197,6 @@ app.registerExtension({
                 
                 const activeGraph = app.canvas.graph || app.graph;
 
-                // Проверка на отсутствие графа (для клонированных нод)
                 if (!node.graph || (activeGraph && node.graph !== activeGraph)) {
                     _overlayCanvas.style.zIndex = '-1';
                     _overlayCanvas.style.display = 'none';
@@ -711,7 +710,7 @@ app.registerExtension({
             
             const syncPosition = () => {
                 if (!_overlayCanvas) return;
-                if (!node.graph) return; // Не синхронизируем позицию для нод, не привязанных к графу
+                if (!node.graph) return;
                 if (node.flags?.collapsed) {
                     _overlayCanvas.style.display = 'none';
                     return;
@@ -861,10 +860,9 @@ app.registerExtension({
                 const updateLoop = () => {
                     if (!_overlayCanvas) return;
 
-                    // Защита от фантомных клонов (нод, не добавленных в граф)
                     if (!node.graph) {
                         _nullGraphFrames++;
-                        if (_nullGraphFrames > 600) { // Около 10 секунд при 60 fps
+                        if (_nullGraphFrames > 600) {
                             cleanup();
                             return;
                         }

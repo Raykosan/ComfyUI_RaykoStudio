@@ -31,7 +31,7 @@ class RSRef2Latent:
     RETURN_TYPES = ("CONDITIONING", "CONDITIONING", "LATENT")
     RETURN_NAMES = ("positive", "negative", "latent")
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/latent"
     DESCRIPTION = "Converts reference image to latent and adds it as reference_latents in conditioning"
 
     def process(self, vae, image, positive, negative):

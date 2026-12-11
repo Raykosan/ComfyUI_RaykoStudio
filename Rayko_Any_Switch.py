@@ -32,7 +32,7 @@ class RSAnySwitch:
     RETURN_TYPES = ("*",)
     RETURN_NAMES = ("output",)
     FUNCTION = "switch_input"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/utility"
     DESCRIPTION = "Dynamic switch node that allows you to switch between multiple inputs of ANY data type"
 
     def switch_input(self, active_input: str, **kwargs) -> Tuple[Any]:

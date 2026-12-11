@@ -128,7 +128,7 @@ class RS_ImageToLatent:
     RETURN_TYPES = ("LATENT", "INT", "INT", "INT", "INT")
     RETURN_NAMES = ("latent", "width_px", "height_px", "width_latent", "height_latent")
     FUNCTION = "convert"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/latent"
     DESCRIPTION = "Converts any image to latent with automatic size optimization for models"
     
     def _get_divisibility_from_vae(self, vae):

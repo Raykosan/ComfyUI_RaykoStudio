@@ -139,7 +139,7 @@ class RaykoLoRALoader:
     RETURN_TYPES = ("MODEL", "CLIP")
     RETURN_NAMES = ("MODEL", "CLIP")
     FUNCTION = "load_lora"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/LoRA"
     DESCRIPTION = "Applies multiple LoRA models to the input model and optionally to CLIP."
 
     @classmethod

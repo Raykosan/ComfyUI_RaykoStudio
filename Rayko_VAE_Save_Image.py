@@ -52,7 +52,7 @@ class RS_VAE_Decode_Save:
     RETURN_NAMES = ("image",)
     FUNCTION = "decode_and_save"
     OUTPUT_NODE = True
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/saving"
     DESCRIPTION = (
         "Combines native VAE Decode and Save Image into a single node."
     )

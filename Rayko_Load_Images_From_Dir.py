@@ -43,7 +43,7 @@ class RSLoadImagesFromDir:
     RETURN_NAMES = ("image", "filename", "folder_path", "number_of_files")
     OUTPUT_IS_LIST = (True, True, False, False)
     FUNCTION = "load_images"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/loaders"
     DESCRIPTION = "Load images from directory. Preserves original size and alpha channel."
 
     def load_images(

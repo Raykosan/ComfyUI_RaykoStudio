@@ -39,7 +39,7 @@ class RSColorPicker:
     RETURN_TYPES = ("INT", "STRING", "STRING")
     RETURN_NAMES = ("HEX_INT", "HEX_STR", "RGB")
     FUNCTION = "get_color"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/utility"
     DESCRIPTION = "Professional color picker node with advanced features including eyedropper and color history"
     
     def get_color(self, node_data="{}"):

@@ -215,7 +215,7 @@ class RSSaveLoRA:
 
     RETURN_TYPES = ()
     OUTPUT_NODE = True
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/saving"
     FUNCTION = "save_images"
     DESCRIPTION = "An image saving node with automatic substitution of the name and power of LoRA in the file name"
 

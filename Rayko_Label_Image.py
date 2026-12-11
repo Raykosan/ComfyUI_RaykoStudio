@@ -20,7 +20,7 @@ import folder_paths
 
 class RSImageLabel:
     NAME = "🦊 RS Image Label"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/label"
     FUNCTION = "noop"
     OUTPUT_NODE = True
     DESCRIPTION = "Transparent floating image label with drag-and-drop support, synced border rounding, and real-time customization."

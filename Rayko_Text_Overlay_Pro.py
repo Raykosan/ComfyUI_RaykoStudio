@@ -555,7 +555,7 @@ class RS_OverlayPro:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "composite"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/text"
     OUTPUT_NODE = True
     DESCRIPTION = "Interactive node for overlaying text on images with real-time positioning, scaling, rotation, and text editing"
 
@@ -654,8 +654,8 @@ class RS_OverlayPro:
         glow_spread = int(text_params.get('glow_spread', 0))
         glow_opacity = min(1.0, max(0.0, float(text_params.get('glow_opacity', 1.0))))
 
-        padding_x = int(container_size[0] * 0.2)          # 20% ширины
-        padding_y = int(container_size[1] * 0.15)         # 15% высоты
+        padding_x = int(container_size[0] * 0.2)
+        padding_y = int(container_size[1] * 0.15)
 
         return {
             'text': text,

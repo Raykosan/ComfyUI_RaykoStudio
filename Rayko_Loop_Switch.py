@@ -45,7 +45,7 @@ class RaykoLoopSwitchSeed:
     RETURN_TYPES = ("INT",)
     OUTPUT_IS_LIST = (True,)
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/utility"
     OUTPUT_NODE = True
     DESCRIPTION = "A combined node for generating a sequence of values with automatic switching"
 

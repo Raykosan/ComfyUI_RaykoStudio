@@ -62,7 +62,7 @@ class RSComparer(PreviewImage):
         }
 
     FUNCTION = "compare_images"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/image"
     OUTPUT_NODE = True
     DESCRIPTION = "A node that provides an interactive image comparison interface with zoom and pan controls"
 

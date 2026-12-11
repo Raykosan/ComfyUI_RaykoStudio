@@ -45,7 +45,7 @@ class RSLoRAbatch:
     RETURN_TYPES = ("MODEL", "CLIP")
     RETURN_NAMES = ("MODEL", "CLIP")
     FUNCTION = "load_lora"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/LoRA"
     DESCRIPTION = "Batch LoRA loader with CLIP toggle and queue-based batch mode."
 
     @classmethod

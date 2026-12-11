@@ -27,7 +27,7 @@ class RS_TriggerWord:
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("PROMPT",)
     FUNCTION = "process"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/prompt"
 
     def process(self, prompt, trigger_word, delimiter):
         trigger_word = trigger_word.strip()

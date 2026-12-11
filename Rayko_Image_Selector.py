@@ -102,7 +102,7 @@ class RaykoImageSelect:
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("selected_images",)
     FUNCTION = "select_batch"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/image"
     OUTPUT_NODE = True
     DESCRIPTION = "Node for Interactive Batch Image Selection"
 

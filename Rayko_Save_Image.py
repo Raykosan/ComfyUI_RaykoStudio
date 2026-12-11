@@ -131,7 +131,7 @@ class RSSaveImage:
     RETURN_TYPES = ()
     FUNCTION = "save_images"
     OUTPUT_NODE = True
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/saving"
     DESCRIPTION = "Node for adding explanatory text to an image"
 
     def save_images(self, images, node_data=None, prompt=None, extra_pnginfo=None):

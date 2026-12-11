@@ -1,3 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2025-2026 Raykosan (RaykoStudio)
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 import json
 import os
 import server
@@ -15,16 +30,6 @@ if not os.path.exists(PROMPTS_DIR):
 
 PENDING_PROMPTS = {}
 
-
-# --- tokenizer helper --------------------------------------------------------
-# Qwen 2.1 (and possibly other new encoders) accept images / keep_vision /
-# prevent_empty_text. We have no image inputs, so images=[] and keep_vision=True
-# are fixed. prevent_empty_text=True is what makes an empty negative prompt
-# produce a proper "unconditional" embedding instead of degenerate tokens —
-# this is exactly what TextEncodeQwenImage21 does.
-# Tokenizers that don't understand these kwargs raise TypeError, and we fall
-# back to a plain tokenize call (behaviour identical to native CLIPTextEncode).
-
 def _tokenize(clip, text):
     try:
         return clip.tokenize(
@@ -32,8 +37,6 @@ def _tokenize(clip, text):
         )
     except TypeError:
         return clip.tokenize(text)
-# -----------------------------------------------------------------------------
-
 
 class RSPrompts:
     _encode_cache = {}
@@ -60,7 +63,7 @@ class RSPrompts:
     RETURN_TYPES = ("CONDITIONING", "CONDITIONING", "STRING")
     RETURN_NAMES = ("POSITIVE", "NEGATIVE", "PROMPT_STRING")
     FUNCTION = "encode_prompts"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/prompt"
     DESCRIPTION = "Text encoder with visual prompt controls and pause-for-edit mode."
 
     def encode_prompts(self, clip, enable_text_input=False, pause_for_edit=False,
@@ -112,7 +115,6 @@ class RSPrompts:
 
             current_text = final_text
 
-        # ---- encoding ---------------------------------------------------
         cache_key = (current_text, id(clip))
 
         if cache_key in RSPrompts._encode_cache:
@@ -121,20 +123,13 @@ class RSPrompts:
             tokens_pos = _tokenize(clip, current_text)
             pos_cond = clip.encode_from_tokens_scheduled(tokens_pos)
 
-            # Encode the empty string the same way the native text-encode nodes
-            # do. For Qwen 2.1 this yields a proper unconditional embedding via
-            # prevent_empty_text=True, which is what makes CFG>1 behave sanely
-            # instead of collapsing into uniform noise. For older encoders the
-            # kwargs are ignored or the call falls back to plain tokenize, and
-            # the result matches the standard empty-prompt negative.
             tokens_neg = _tokenize(clip, "")
             neg_cond = clip.encode_from_tokens_scheduled(tokens_neg)
 
             if len(RSPrompts._encode_cache) >= RSPrompts._CACHE_MAX_SIZE:
                 RSPrompts._encode_cache.clear()
             RSPrompts._encode_cache[cache_key] = (pos_cond, neg_cond)
-        # -----------------------------------------------------------------
-
+        
         return {
             "ui": {"text": [current_text]},
             "result": (pos_cond, neg_cond, current_text)
@@ -145,7 +140,6 @@ class RSPrompts:
         return float("nan")
 
 
-# --- routes (без изменений) --------------------------------------------------
 @server.PromptServer.instance.routes.post("/rs_prompts/save_prompt")
 async def rs_prompts_save_prompt(request):
     try:

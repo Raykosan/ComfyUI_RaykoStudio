@@ -60,7 +60,7 @@ class RSCropImage:
     RETURN_TYPES = ("IMAGE", "STRING")
     RETURN_NAMES = ("CROPPED_IMAGE", "CROP_DATA")
     FUNCTION = "crop_image"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/crop"
     OUTPUT_NODE = True
     DESCRIPTION = "An interactive node that allows you to visually crop an image directly within the node interface"
 
@@ -74,7 +74,6 @@ class RSCropImage:
         except Exception:
             crop_dict = {}
         
-        # Логика вычисления координат по маске
         if mask is not None and len(mask) > 0:
             try:
                 m = mask[0]

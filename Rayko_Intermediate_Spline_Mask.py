@@ -57,7 +57,7 @@ class RaykoIntermediateSplineMask:
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("image", "mask")
     FUNCTION = "create_mask"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/mask"
     OUTPUT_NODE = True
     DESCRIPTION = "An interactive node for creating intermediate spline masks"
 

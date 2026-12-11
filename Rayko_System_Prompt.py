@@ -233,7 +233,7 @@ class RSLoadSystemPrompt:
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("system_prompt", "prompt")
     FUNCTION = "load_system_prompt"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/prompt"
 
     def load_system_prompt(self, system_prompt, prompt, prompt_file="", selected_file=""):
         return (system_prompt or "", prompt or "")

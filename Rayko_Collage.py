@@ -76,7 +76,6 @@ async def cleanup_handler(request):
             PENDING_TRANSFORMS[node_id]["status"] = "removed"
             PENDING_TRANSFORMS[node_id]["last_heartbeat"] = time.time()
         
-        # Удаляем временные файлы
         temp_dir = folder_paths.get_temp_directory()
         for f in os.listdir(temp_dir):
             if f.startswith(f"rs_collage_{node_id}_"):
@@ -120,7 +119,7 @@ class RSCollage:
 
     RETURN_TYPES = ("IMAGE",)
     FUNCTION = "composite"
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/image"
     OUTPUT_NODE = True
     DESCRIPTION = "Interactive node for overlaying images with real-time positioning, scaling, rotation, and edge feathering directly on the canvas"
 

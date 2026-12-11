@@ -126,7 +126,7 @@ class SaveImagePair:
     RETURN_TYPES = ()
     FUNCTION = "save_images_pair"
     OUTPUT_NODE = True
-    CATEGORY = "🦊 RaykoStudio"
+    CATEGORY = "🦊 RaykoStudio/saving"
     DESCRIPTION = "Node to save original and final images in a single image, while maintaining the workflow within the image"
 
     def save_images_pair(self, reference, final, filename_prefix="ThumbnailPair/img", concat_type="horizontal",

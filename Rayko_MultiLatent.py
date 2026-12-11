@@ -16,7 +16,7 @@
 import torch
 import math
 
-VALID_LATENT_CHANNELS = {4, 16, 32}
+VALID_LATENT_CHANNELS = {4, 16, 32, 64, 128}
 
 class RS_Image_MultiLatent:
     @classmethod

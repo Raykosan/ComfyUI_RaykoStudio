@@ -42,20 +42,10 @@ git clone https://github.com/Raykosan/ComfyUI_RaykoStudio.git
 <details>
   <summary>🆙 UPDATES</summary>
 
-- v0.42.1 - Changes in the interfaces of some nodes
-- v0.43.0 - Added RS Label node
-- v0.44.0 - Added RS Label Image node
-- v0.46.0 - Modification of the Setting Manager extension
-- v0.48.11 - Reduced outbound HTTP surface to the standard-library opener
-- v0.49.1 - New clip_types have been added to the RS Models Loader and RS Models Loader Pro nodes: stable_audio and yue2
-- v0.50.1 - Added a new RS Split Video/Audio node
-- v0.50.2 - Added flux3
-- v0.50.3 - Added moss_image
-- v0.51.0 - Added the RS Load System Prompt node
-- v0.51.1 - Added fibo2
-- v0.51.2 - Modification of the RS Load System Prompt node
-- v0.52.1 - Added the workflow manager to the RS Settings Manager extension
-- v0.54.0 - The Settings Manager extension has been removed. It is released separately.
+- v0.57.0 - The Settings Manager extension has been removed. It is released separately.  
+- v0.57.2 - The background color selection functionality in the RS Outpaint node has been fixed.  
+- v0.57.3 - The nodes are divided into groups to make it easier to find them when adding them to the graph.  
+- v0.57.4 - The RS Rev 2 Latent node now supports connecting multiple images (up to 10).  
 
 </details>
 <details>

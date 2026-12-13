@@ -45,7 +45,8 @@ git clone https://github.com/Raykosan/ComfyUI_RaykoStudio.git
 - v0.57.0 - The Settings Manager extension has been removed. It is released separately.  
 - v0.57.2 - The background color selection functionality in the RS Outpaint node has been fixed.  
 - v0.57.3 - The nodes are divided into groups to make it easier to find them when adding them to the graph.  
-- v0.57.4 - The RS Rev 2 Latent node now supports connecting multiple images (up to 10).  
+- v0.57.4 - The RS Rev 2 Latent node now supports connecting multiple images (up to 10).
+- v0.58.0 - A new RS LUT node has been added.  
 
 </details>
 <details>
@@ -61,6 +62,34 @@ It is released separately.
 ---
 
 # NODES
+<details>
+  <summary>🦊 RS LUT</summary>
+
+# 🦊 RS LUT  
+**A powerful, interactive LUT (Look-Up Table) application node for ComfyUI. Designed for both image and video workflows with a real-time, client-side preview engine.**   
+<br>
+<img width="586" height="849" alt="Screenshot_5" src="https://github.com/user-attachments/assets/44d55bfe-6619-4d3e-b3b6-88cbe2c4e848" />
+
+### ✨ Features
+
+- **Image & Video Support** - Accepts single images, image batches, native ComfyUI VIDEO objects, and VHS video dictionaries.  
+- **Real-Time JS Preview** - Utilizes client-side trilinear interpolation. Adjusting the LUT intensity is instant and requires zero server round-trips.  
+- **Interactive UI** - Built-in preview canvas with frame scrubber, intensity slider, and interactive Apply/Cancel/Reset buttons.  
+- **Native Progress Bar** - Integrates with ComfyUI's native `ProgressBar` (green bar in the node title) to show processing status, eliminating "is it frozen?" anxiety.  
+- **Security First** - Strict path-traversal protection. The frontend never sends file paths; LUT loading and preview generation are fully tokenized and validated on the backend.  
+- **Smart Video Reconstruction** - Duck-types video inputs and reconstructs proper `VideoFromComponents` outputs for seamless integration with native `SaveVideo` nodes.  
+
+### 🪛 Usage  
+
+1. Add the **🦊 RS LUT** node from the `🦊 RaykoStudio/lut` category.  
+2. Connect either an `IMAGE` or a `VIDEO` input to the node.  
+3. Run the queue. The interactive UI will open in the node.  
+4. Click **Browse** to upload a `.cube` file. *Uploaded LUTs are safely stored in `ComfyUI/input/luts/`.*  
+5. Use the **INTENSITY** slider to mix the original image with the LUT effect.  
+6. *(Optional)* If using video or an image batch, use the **scrubber** below the preview to preview different frames.  
+7. Click **✔️ APPLY** to process all frames and pass the result to the next node, or **❌ CANCEL** to abort.  
+
+</details>
 <details>
   <summary>🦊 RS Split Video/Audio</summary>
 

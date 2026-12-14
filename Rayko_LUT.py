@@ -209,6 +209,8 @@ def _validate_lut_name(name: str) -> bool:
         return False
     if not name.lower().endswith('.cube'):
         return False
+    if len(name) <= len('.cube'):
+        return False
     return True
 
 

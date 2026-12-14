@@ -68,6 +68,9 @@ It is released separately.
 # 🦊 RS LUT  
 **A powerful, interactive LUT (Look-Up Table) application node for ComfyUI. Designed for both image and video workflows with a real-time, client-side preview engine.**   
 <br>
+[![YouTube](https://img.shields.io/badge/YouTube-%23FF0000.svg?style=for-the-badge&logo=YouTube&logoColor=white)](https://youtu.be/9mYdn41xues)
+[![YouTube](https://img.shields.io/badge/YouTube-%23FF0000.svg?style=for-the-badge&logo=YouTube&logoColor=white)](https://youtu.be/Q-QjAlbnTzg)
+
 <img width="586" height="849" alt="Screenshot_5" src="https://github.com/user-attachments/assets/44d55bfe-6619-4d3e-b3b6-88cbe2c4e848" />
 
 ### ✨ Features

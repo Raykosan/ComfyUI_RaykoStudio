@@ -46,7 +46,8 @@ git clone https://github.com/Raykosan/ComfyUI_RaykoStudio.git
 - v0.57.2 - The background color selection functionality in the RS Outpaint node has been fixed.  
 - v0.57.3 - The nodes are divided into groups to make it easier to find them when adding them to the graph.  
 - v0.57.4 - The RS Rev 2 Latent node now supports connecting multiple images (up to 10).
-- v0.58.0 - A new RS LUT node has been added.  
+- v0.58.0 - A new RS LUT node has been added.
+- v0.58.2 - The CROPPED_MASK output has been added to the RS Crop Image node. 
 
 </details>
 <details>
